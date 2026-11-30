@@ -1,0 +1,81 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { categoryLabel, t } from '../utils/i18n.js';
+import BriefRecommendationCard from './BriefRecommendationCard.astro';
+
+type Article = CollectionEntry<'articles'>;
+
+interface Props {
+  byAuthor: Article[];
+  byDate: Article[];
+  byCategory: [string, Article[]][];
+}
+
+const { byAuthor, byDate, byCategory } = Astro.props;
+---
+
+<section class="breve-related" data-brief-related>
+  <header class="breve-related-header">
+    <h2 id="brief-related-title" data-fr={t('brief_recommendations_title', 'FR')} data-en={t('brief_recommendations_title', 'EN')}>
+      {t('brief_recommendations_title', 'FR')}
+    </h2>
+    <button
+      type="button"
+      class="breve-related-toggle"
+      data-brief-related-toggle
+      aria-expanded="true"
+      aria-controls="brief-related-content"
+      data-fr="Réduire"
+      data-en="Minimize"
+    >Réduire</button>
+  </header>
+  <div class="breve-related-content" id="brief-related-content" data-brief-related-content>
+    <div class="breve-related-modes" role="group" aria-labelledby="brief-related-title">
+      <button type="button" class="is-active" data-brief-related-mode="author" aria-pressed="true" data-fr={t('brief_recommendations_author', 'FR')} data-en={t('brief_recommendations_author', 'EN')}>
+        Du même auteur
+      </button>
+      <button type="button" data-brief-related-mode="date" aria-pressed="false" data-fr={t('brief_recommendations_all', 'FR')} data-en={t('brief_recommendations_all', 'EN')}>
+        Tous les articles
+      </button>
+      <button type="button" data-brief-related-mode="category" aria-pressed="false" data-fr={t('brief_recommendations_category', 'FR')} data-en={t('brief_recommendations_category', 'EN')}>
+        Par catégorie
+      </button>
+    </div>
+
+    <div class="breve-related-view" data-brief-related-view="author">
+      {byAuthor.length ? (
+        byAuthor.map((recommendation) => <BriefRecommendationCard article={recommendation} />)
+      ) : (
+        <p class="breve-related-empty" data-fr={t('brief_recommendations_empty_author', 'FR')} data-en={t('brief_recommendations_empty_author', 'EN')}>
+          {t('brief_recommendations_empty_author', 'FR')}
+        </p>
+      )}
+    </div>
+
+    <div class="breve-related-view" data-brief-related-view="date" hidden>
+      {byDate.length ? byDate.map((recommendation) => (
+        <BriefRecommendationCard article={recommendation} />
+      )) : (
+        <p class="breve-related-empty" data-fr={t('brief_recommendations_empty_all', 'FR')} data-en={t('brief_recommendations_empty_all', 'EN')}>
+          {t('brief_recommendations_empty_all', 'FR')}
+        </p>
+      )}
+    </div>
+
+    <div class="breve-related-view" data-brief-related-view="category" hidden>
+      {byCategory.map(([category, recommendations]) => (
+        <details class="breve-related-category">
+          <summary data-fr={categoryLabel(category, 'FR')} data-en={categoryLabel(category, 'EN')}>
+            {categoryLabel(category, 'FR')}
+          </summary>
+          {recommendations.map((recommendation) => <BriefRecommendationCard article={recommendation} />)}
+        </details>
+      ))}
+      {!byCategory.length && (
+        <p class="breve-related-empty" data-fr={t('brief_recommendations_empty_all', 'FR')} data-en={t('brief_recommendations_empty_all', 'EN')}>
+          {t('brief_recommendations_empty_all', 'FR')}
+        </p>
+      )}
+    </div>
+  </div>
+</section>

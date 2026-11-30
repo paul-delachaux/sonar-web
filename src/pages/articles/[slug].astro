@@ -8,7 +8,7 @@ import DefinitionTooltips from '../../components/DefinitionTooltips.astro';
 import FavoriteStar from '../../components/FavoriteStar.astro';
 import ReadLaterClock from '../../components/ReadLaterClock.astro';
 import CategoryBadge from '../../components/CategoryBadge.astro';
-import BriefRecommendationCard from '../../components/BriefRecommendationCard.astro';
+import ArticleRecommendations from '../../components/ArticleRecommendations.astro';
 import RevueMusicaleLayout from '../../components/RevueMusicaleLayout.astro';
 import VideoArticleLayout from '../../components/VideoArticleLayout.astro';
 import AuthorProfileHover from '../../components/AuthorProfileHover.astro';
@@ -139,71 +139,31 @@ const isVideoArticle = article.data.layout_type === 'video_article';
 const hasEn = Boolean(article.data.title_en && String(article.data.title_en).trim() !== "");
 const bodyEnHtml = article.data.body_en ? markdownToHtml(String(article.data.body_en)) : "";
 
-const checkHasEnArt = (art: any) =>
-  Boolean(art?.data?.title_en && String(art.data.title_en).trim() !== "");
-
-const similaires = articles
-  .filter(art =>
-    art.data.isVisible !== false &&
-    art.data.category.toLowerCase() === article.data.category.toLowerCase() &&
-    art.id !== article.id
-  )
-  .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
-
-const autresRecents = articles
-  .filter(art =>
-    art.data.isVisible !== false &&
-    art.id !== article.id &&
-    !similaires.find(s => s.id === art.id)
-  )
-  .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
-
-const articlesSimilairesFR = [...similaires, ...autresRecents].slice(0, 3);
-
-const poolEN = [
-  ...similaires.filter(checkHasEnArt),
-  ...autresRecents.filter(checkHasEnArt),
-];
-
-const usedEnIds = new Set<string>();
-const sidebarSlots = articlesSimilairesFR.map((artFR) => {
-  if (checkHasEnArt(artFR) && !usedEnIds.has(artFR.id)) {
-    usedEnIds.add(artFR.id);
-    return { artFR, artEN: artFR, hasEn: true };
-  }
-  const fill = poolEN.find((a) => !usedEnIds.has(a.id));
-  if (fill) {
-    usedEnIds.add(fill.id);
-    return { artFR, artEN: fill, hasEn: true };
-  }
-  return { artFR, artEN: null, hasEn: false };
-});
-
 const recentVisibleArticles = articles
   .filter((candidate) =>
     candidate.id !== article.id &&
     candidate.data.isVisible !== false
   )
   .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
-const briefRecommendationsByDate = recentVisibleArticles.slice(0, 15);
-const briefAuthorNames = articleAuthorNames(article);
-const briefRecommendationsByAuthor = recentVisibleArticles
+const recommendationsByDate = recentVisibleArticles.slice(0, 15);
+const currentAuthorNames = articleAuthorNames(article);
+const recommendationsByAuthor = recentVisibleArticles
   .filter((candidate) =>
     articleAuthorNames(candidate).some((candidateName) =>
-      briefAuthorNames.some((authorName) =>
+      currentAuthorNames.some((authorName) =>
         normalizeAuthorName(candidateName) === normalizeAuthorName(authorName)
       )
     )
   )
   .slice(0, 15);
-const briefRecommendationsByCategory = Array.from(
-  briefRecommendationsByDate.reduce((groups, candidate) => {
+const recommendationsByCategory = Array.from(
+  recommendationsByDate.reduce((groups, candidate) => {
     const category = String(candidate.data.category || '').trim() || 'autres';
     const group = groups.get(category) || [];
     group.push(candidate);
     groups.set(category, group);
     return groups;
-  }, new Map<string, typeof briefRecommendationsByDate>())
+  }, new Map<string, typeof recommendationsByDate>())
     .entries()
 ).sort(([a], [b]) => categoryLabel(a, 'FR').localeCompare(categoryLabel(b, 'FR'), 'fr'));
 
@@ -464,71 +424,11 @@ const introCaptionEN = introEN.caption;
                 </div>
               </div>
             </div>
-            <section class="breve-related" data-brief-related>
-              <header class="breve-related-header">
-                <h2 id="brief-related-title" data-fr={t('brief_recommendations_title', 'FR')} data-en={t('brief_recommendations_title', 'EN')}>
-                  {t('brief_recommendations_title', 'FR')}
-                </h2>
-                <button
-                  type="button"
-                  class="breve-related-toggle"
-                  data-brief-related-toggle
-                  aria-expanded="true"
-                  aria-controls="brief-related-content"
-                  data-fr="Réduire"
-                  data-en="Minimize"
-                >Réduire</button>
-              </header>
-              <div class="breve-related-content" id="brief-related-content" data-brief-related-content>
-                <div class="breve-related-modes" role="group" aria-labelledby="brief-related-title">
-                  <button type="button" class="is-active" data-brief-related-mode="author" aria-pressed="true" data-fr={t('brief_recommendations_author', 'FR')} data-en={t('brief_recommendations_author', 'EN')}>
-                    Du même auteur
-                  </button>
-                  <button type="button" data-brief-related-mode="date" aria-pressed="false" data-fr={t('brief_recommendations_all', 'FR')} data-en={t('brief_recommendations_all', 'EN')}>
-                    Tous les articles
-                  </button>
-                  <button type="button" data-brief-related-mode="category" aria-pressed="false" data-fr={t('brief_recommendations_category', 'FR')} data-en={t('brief_recommendations_category', 'EN')}>
-                    Par catégorie
-                  </button>
-                </div>
-
-                <div class="breve-related-view" data-brief-related-view="author">
-                  {briefRecommendationsByAuthor.length ? (
-                    briefRecommendationsByAuthor.map((recommendation) => <BriefRecommendationCard article={recommendation} />)
-                  ) : (
-                    <p class="breve-related-empty" data-fr={t('brief_recommendations_empty_author', 'FR')} data-en={t('brief_recommendations_empty_author', 'EN')}>
-                      {t('brief_recommendations_empty_author', 'FR')}
-                    </p>
-                  )}
-                </div>
-
-                <div class="breve-related-view" data-brief-related-view="date" hidden>
-                  {briefRecommendationsByDate.length ? briefRecommendationsByDate.map((recommendation) => (
-                    <BriefRecommendationCard article={recommendation} />
-                  )) : (
-                    <p class="breve-related-empty" data-fr={t('brief_recommendations_empty_all', 'FR')} data-en={t('brief_recommendations_empty_all', 'EN')}>
-                      {t('brief_recommendations_empty_all', 'FR')}
-                    </p>
-                  )}
-                </div>
-
-                <div class="breve-related-view" data-brief-related-view="category" hidden>
-                  {briefRecommendationsByCategory.map(([category, recommendations]) => (
-                    <details class="breve-related-category">
-                      <summary data-fr={categoryLabel(category, 'FR')} data-en={categoryLabel(category, 'EN')}>
-                        {categoryLabel(category, 'FR')}
-                      </summary>
-                      {recommendations.map((recommendation) => <BriefRecommendationCard article={recommendation} />)}
-                    </details>
-                  ))}
-                  {!briefRecommendationsByCategory.length && (
-                    <p class="breve-related-empty" data-fr={t('brief_recommendations_empty_all', 'FR')} data-en={t('brief_recommendations_empty_all', 'EN')}>
-                      {t('brief_recommendations_empty_all', 'FR')}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </section>
+            <ArticleRecommendations
+              byAuthor={recommendationsByAuthor}
+              byDate={recommendationsByDate}
+              byCategory={recommendationsByCategory}
+            />
           </aside>
         </div>
 
@@ -639,52 +539,11 @@ const introCaptionEN = introEN.caption;
 
           <aside class="article-sidebar">
             <div class="sidebar-sticky-box">
-              {sidebarSlots.length > 0 && (
-                <>
-                  <p class="sidebar-label" data-i18n="sidebar_read_also">{t('sidebar_read_also', 'FR')}</p>
-                  
-                  <div class="sidebar-similaires">
-                    {sidebarSlots.map(({ artFR, artEN, hasEn: slotHasEn }) => {
-                      const imgFR = artFR.data.image || artFR.data.article_image || "";
-                      const imgEN = slotHasEn && artEN
-                        ? (artEN.data.image || artEN.data.article_image || "")
-                        : "";
-                      const imgShow = imgFR || imgEN;
-                      return (
-                        <a
-                          href={`/articles/${artFR.id}`}
-                          class="sidebar-card article-card-item"
-                          data-has-en={slotHasEn ? "true" : "false"}
-                          data-href-fr={`/articles/${artFR.id}`}
-                          data-href-en={slotHasEn && artEN ? `/articles/${artEN.id}` : ""}
-                        >
-                          {imgShow && (
-                            <img
-                              src={imgFR || imgEN}
-                              alt={artFR.data.title}
-                              class="sidebar-card-img"
-                              data-img-fr={imgFR || imgEN}
-                              data-img-en={imgEN || imgFR}
-                            />
-                          )}
-                          <div class="sidebar-card-body">
-                            <p class="sidebar-card-tag">
-                              <CategoryBadge slug={artFR.data.category} slugEn={slotHasEn && artEN ? artEN.data.category : undefined} />
-                            </p>
-                            <p
-                              class="sidebar-card-title"
-                              data-fr={artFR.data.title}
-                              data-en={slotHasEn && artEN ? String(artEN.data.title_en) : ""}
-                            >
-                              {artFR.data.title}
-                            </p>
-                          </div>
-                        </a>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
+              <ArticleRecommendations
+                byAuthor={recommendationsByAuthor}
+                byDate={recommendationsByDate}
+                byCategory={recommendationsByCategory}
+              />
             </div>
           </aside>
 
@@ -1006,31 +865,31 @@ const introCaptionEN = introEN.caption;
       if (e.key === 'site_lang') updateLanguageUI(e.newValue);
     });
 
-    const briefRelated = document.querySelector('.breve-related[data-brief-related]');
-    if (briefRelated) {
-      const toggle = briefRelated.querySelector('[data-brief-related-toggle]');
-      const modeButtons = Array.from(briefRelated.querySelectorAll('[data-brief-related-mode]'));
-      const views = Array.from(briefRelated.querySelectorAll('[data-brief-related-view]'));
-      const mainContent = document.querySelector('.breve-main-content');
-      const authorBlock = briefRelated.previousElementSibling;
+    const articleRecommendations = document.querySelector('.breve-related[data-brief-related]');
+    if (articleRecommendations) {
+      const toggle = articleRecommendations.querySelector('[data-brief-related-toggle]');
+      const modeButtons = Array.from(articleRecommendations.querySelectorAll('[data-brief-related-mode]'));
+      const views = Array.from(articleRecommendations.querySelectorAll('[data-brief-related-view]'));
+      const mainContent = document.querySelector('.breve-main-content, .article-main-content');
+      const authorBlock = articleRecommendations.closest('.breve-sidebar')?.querySelector('.breve-author-block');
       const collapsedKey = 'sonar:brief-related:collapsed';
 
       const setCollapsed = (collapsed, animate = true) => {
-        if (!animate) briefRelated.classList.add('is-initializing');
+        if (!animate) articleRecommendations.classList.add('is-initializing');
         toggle.setAttribute('aria-expanded', String(!collapsed));
         toggle.textContent = collapsed
           ? (getSiteLang() === 'EN' ? 'Show' : 'Afficher')
           : (getSiteLang() === 'EN' ? 'Minimize' : 'Réduire');
         toggle.setAttribute('data-fr', collapsed ? 'Afficher' : 'Réduire');
         toggle.setAttribute('data-en', collapsed ? 'Show' : 'Minimize');
-        briefRelated.classList.toggle('is-collapsed', collapsed);
-        const sidebar = briefRelated.closest('.breve-sidebar');
+        articleRecommendations.classList.toggle('is-collapsed', collapsed);
+        const sidebar = articleRecommendations.closest('.breve-sidebar, .article-sidebar');
         if (sidebar) sidebar.classList.toggle('has-collapsed-related', collapsed);
         try {
           localStorage.setItem(collapsedKey, collapsed ? 'true' : 'false');
         } catch {}
         if (!animate) {
-          window.requestAnimationFrame(() => briefRelated.classList.remove('is-initializing'));
+          window.requestAnimationFrame(() => articleRecommendations.classList.remove('is-initializing'));
         }
       };
 
@@ -1058,21 +917,23 @@ const introCaptionEN = introEN.caption;
         });
       });
 
-      const syncBriefRelatedHeight = () => {
+      const syncRecommendationsHeight = () => {
         if (!mainContent || window.matchMedia('(max-width: 968px)').matches) {
-          briefRelated.style.removeProperty('--brief-related-max-height');
+          articleRecommendations.style.removeProperty('--brief-related-max-height');
           return;
         }
         const reservedHeight = authorBlock ? authorBlock.getBoundingClientRect().height + 16 : 0;
         const availableHeight = Math.max(280, Math.ceil(mainContent.getBoundingClientRect().height - reservedHeight));
-        briefRelated.style.setProperty('--brief-related-max-height', availableHeight + 'px');
+        articleRecommendations.style.setProperty('--brief-related-max-height', availableHeight + 'px');
       };
 
-      syncBriefRelatedHeight();
+      syncRecommendationsHeight();
       if (typeof ResizeObserver !== 'undefined' && mainContent) {
-        new ResizeObserver(syncBriefRelatedHeight).observe(mainContent);
+        const recommendationsResizeObserver = new ResizeObserver(syncRecommendationsHeight);
+        recommendationsResizeObserver.observe(mainContent);
+        if (authorBlock) recommendationsResizeObserver.observe(authorBlock);
       }
-      window.addEventListener('resize', syncBriefRelatedHeight);
+      window.addEventListener('resize', syncRecommendationsHeight);
     }
 
     const readAlsoAside = document.querySelector('.article-sidebar');
@@ -1141,6 +1002,7 @@ const introCaptionEN = introEN.caption;
   .breve-author-name { font-weight: 700; color: #ff8826; margin: 0 0 4px 0; font-size: 0.95rem; }
   .breve-author-name .author-profile-link { color: inherit; }
   .breve-related { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; flex: 1 1 auto; overflow: hidden; max-height: var(--brief-related-max-height, 520px); border: 1px solid #34324f; border-radius: 10px; background: linear-gradient(160deg, #10102d, #080725 74%); font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; transition: max-height 260ms ease; }
+  .breve-sidebar .breve-related { box-sizing: border-box; flex: 0 1 auto; }
   .breve-related > .breve-related-header { position: relative; display: flex; min-width: 0; box-sizing: border-box; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 12px; border: 0; border-top: 3px solid #ff7900; border-radius: 0; background: transparent; line-height: normal; text-align: left; }
   .breve-related-header h2 { min-width: 0; margin: 0; color: #fff; font-size: .82rem; font-weight: 800; line-height: 1.3; letter-spacing: .07em; text-align: left; text-transform: uppercase; overflow-wrap: anywhere; }
   .breve-related-toggle { position: static; display: inline-flex; flex: 0 0 auto; min-width: 0; align-items: center; justify-content: center; margin: 0; padding: 3px 5px; border: 0; border-radius: 4px; background: transparent; color: #bdbbc9; font: inherit; font-size: .64rem; line-height: 1.2; cursor: pointer; }
@@ -1219,20 +1081,10 @@ const introCaptionEN = introEN.caption;
   .article-body-image { margin: 28px 0; }
   .article-body-image img { display: block; max-width: 100%; max-height: 550px; border-radius: 5px; object-fit: contain; }
   .article-body-image figcaption { margin-top: 7px; color: #a9a9b5; font-size: .82rem; font-style: italic; line-height: 1.45; }
-  .article-sidebar { height: 100%; background-color: #02001d !important; }
-  .sidebar-sticky-box { position: sticky; top: 20px; background-color: #02001d; }
-  .sidebar-similaires { display: flex; flex-direction: column; gap: 16px; }
-  .sidebar-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: #ea580c; margin: 0 0 4px 0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
-  .sidebar-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; border-bottom: 1px solid #1f2937; padding-bottom: 16px; }
-  .sidebar-card:last-child { border-bottom: none; padding-bottom: 0; }
-  .sidebar-card-img { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; display: block; }
-  .sidebar-card-body { display: flex; flex-direction: column; gap: 4px; }
-  .sidebar-card-tag { margin: 0; font-size: 0.75rem; font-weight: 700; color: #ea580c; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
-  .sidebar-card-tag :global(.category-badge-sub),
+  .article-sidebar { height: 100%; border: 0; background-color: #02001d !important; }
+  .article-sidebar.has-collapsed-related { height: auto; }
+  .sidebar-sticky-box { position: static; top: auto; background-color: #02001d; }
   .breve-theme :global(.category-badge-sub) { font-style: italic; font-weight: 600; }
-  .sidebar-card-title { margin: 0; font-size: 0.95rem; font-weight: 600; color: #ffffff; line-height: 1.4; transition: color 0.2s ease; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
-  .sidebar-card:hover .sidebar-card-title { color: #ea580c; }
-  .article-sidebar .article-card-item.is-lang-hidden { display: none !important; }
   .article-sources { position: relative; margin: 60px auto 0; padding: 24px 28px 26px; border: 1px solid #27253f; border-top: 3px solid #ea580c; border-radius: 10px; background: linear-gradient(135deg, #090824, #02001d 72%); box-sizing: border-box; scroll-margin-top: 40px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
   .article-sources h2 { margin: 0 0 16px; color: #fff; font-size: .9rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
   .article-sources-empty { margin: 0; color: #aaa9b7; font-size: .9rem; line-height: 1.5; }
@@ -1260,14 +1112,7 @@ const introCaptionEN = introEN.caption;
     .breve-sidebar { position: static; top: auto; border-top: 1px solid #1f2937; padding-top: 20px; }
     .breve-related { min-height: 260px; max-height: 420px; }
     .article-sidebar { height: auto; margin-top: 40px; border: 0px solid #1f2937; }
-    .sidebar-sticky-box { position: static; top: auto; border: 1px solid #ffffff; border-radius: 4px; padding: 15px; box-sizing: border-box; background-color: #02001d; display: flex; flex-direction: column; }
-    .sidebar-label { margin-bottom: 12px; display: block; width: 100%; }
-    .sidebar-similaires { display: flex; flex-direction: row; overflow-x: auto; overflow-y: visible; width: 100%; gap: 14px; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: #002761 rgba(255, 255, 255, 0.05); scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-    .sidebar-similaires::-webkit-scrollbar { height: 6px; }
-    .sidebar-similaires::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
-    .sidebar-similaires::-webkit-scrollbar-thumb { background: #002761; border-radius: 10px; }
-    .sidebar-card { flex: 0 0 150px; width: 150px; border-bottom: none; padding-bottom: 0; scroll-snap-align: start; }
-    .sidebar-card-img { height: 90px; }
+    .sidebar-sticky-box { position: static; top: auto; border: 0; border-radius: 0; padding: 0; box-sizing: border-box; background: transparent; }
   }
   @media (max-width: 640px) {
     .breve-layout-container,
@@ -1324,10 +1169,6 @@ const introCaptionEN = introEN.caption;
     }
     .sidebar-sticky-box {
       padding: 12px;
-    }
-    .sidebar-card {
-      flex-basis: min(68vw, 220px);
-      width: min(68vw, 220px);
     }
     .breve-sidebar {
       padding-top: 16px;
