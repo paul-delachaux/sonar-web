@@ -130,11 +130,16 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const validOptions = sondageOptions(poll);
   const multipleChoice = poll.data.layout === 'multiple_choice';
+  const ranking = poll.data.layout === 'ranking';
   if (!optionIds.length
-    || (!multipleChoice && optionIds.length !== 1)
+    || (ranking ? optionIds.length !== validOptions.length : !multipleChoice && optionIds.length !== 1)
     || new Set(optionIds).size !== optionIds.length
     || optionIds.some((optionId) => !validOptions.some((option) => option.id === optionId))) {
-    return json({ message: 'Choisissez une réponse proposée.' }, 400);
+    return json({
+      message: ranking
+        ? 'Classez toutes les propositions avant d’envoyer votre réponse.'
+        : 'Choisissez une réponse proposée.',
+    }, 400);
   }
 
   const { error } = await auth.service

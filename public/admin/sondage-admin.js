@@ -222,6 +222,12 @@
     '.sonde-cms-poll-options.is-scale{flex-direction:row;flex-wrap:wrap;}',
     '.sonde-cms-poll-options.is-scale .sonde-cms-poll-option{min-width:28px;flex:1 0 28px;padding:8px;text-align:center;}',
     '.sonde-cms-poll-options.is-multiple_choice .sonde-cms-poll-option{border-radius:12px;}',
+    '.sonde-cms-ranking{display:grid;grid-template-columns:1fr 1fr;gap:12px;}',
+    '.sonde-cms-ranking-column{display:grid;align-content:start;gap:7px;min-width:0;}',
+    '.sonde-cms-ranking-heading{color:#c1c0cf;font-size:11px;font-weight:700;}',
+    '.sonde-cms-ranking-item{padding:9px 10px;border:1px solid #22215a;border-radius:8px;background:#08084b;color:#f5f4fb;font-size:12px;}',
+    '.sonde-cms-ranking-slot{display:flex;min-height:36px;align-items:center;gap:8px;padding:5px;border:1px dashed #514f7c;border-radius:8px;background:#080822;color:#aaa9ba;font-size:11px;}',
+    '.sonde-cms-ranking-number{display:grid;width:24px;height:24px;flex:0 0 24px;place-items:center;border-radius:50%;background:#ff7900;color:#080822;font-weight:800;}',
     '.sonde-cms-note{margin:8px 0 0;color:#667085;font-size:12px;}',
     '.sonde-cms-error{margin:8px 0 0;color:#b42318;font-size:12px;}',
     '.sonde-cms-status{display:inline-block;margin:8px 0 0;padding:3px 7px;border-radius:999px;background:#fffaeb;color:#b54708;font-size:11px;font-weight:700;}',
@@ -229,13 +235,39 @@
     '.sonde-cms-status.is-hidden{background:#e5e7eb;color:#667085;}',
     '.sonde-cms-status.is-unavailable{background:#fef3f2;color:#b42318;}',
     '.sonde-cms-status-detail{margin:0;color:#667085;font-size:12px;line-height:1.4;}',
-    '@media(max-width:700px){.sonde-cms-preview-grid.is-grid{grid-template-columns:1fr}}'
+    '@media(max-width:700px){.sonde-cms-preview-grid.is-grid{grid-template-columns:1fr}.sonde-cms-ranking{grid-template-columns:1fr}}'
   ].join('');
 
   function renderPollCard(h, poll, language, key) {
     poll = poll || {};
     var title = language === 'en' ? (poll.title_en || poll.title) : poll.title;
     var question = language === 'en' ? (poll.question_en || poll.question) : poll.question;
+    if (poll.layout === 'ranking') {
+      var labels = optionsForPoll(poll, language);
+      return h('article', { key: key || poll.slug || 'poll', className: 'sonde-cms-poll-card' },
+        h('header', { className: 'sonde-cms-poll-heading' },
+          h('h3', {}, title || 'Titre du sondage')
+        ),
+        h('p', { className: 'sonde-cms-poll-question' }, question || 'La question apparaîtra ici.'),
+        h('div', { className: 'sonde-cms-ranking' },
+          h('div', { className: 'sonde-cms-ranking-column' },
+            h('span', { className: 'sonde-cms-ranking-heading' }, language === 'en' ? 'Items to rank' : 'Propositions à classer'),
+            labels.map(function (label, index) {
+              return h('div', { key: poll.slug + '-ranking-option-' + index, className: 'sonde-cms-ranking-item' }, label);
+            })
+          ),
+          h('div', { className: 'sonde-cms-ranking-column' },
+            h('span', { className: 'sonde-cms-ranking-heading' }, language === 'en' ? 'Ranking' : 'Classement'),
+            labels.map(function (_, index) {
+              return h('div', { key: poll.slug + '-ranking-slot-' + index, className: 'sonde-cms-ranking-slot' },
+                h('span', { className: 'sonde-cms-ranking-number' }, String(index + 1)),
+                language === 'en' ? 'Drop an item here' : 'Déposer une proposition ici'
+              );
+            })
+          )
+        )
+      );
+    }
     return h('article', { key: key || poll.slug || 'poll', className: 'sonde-cms-poll-card' },
       h('header', { className: 'sonde-cms-poll-heading' },
         h('h3', {}, title || 'Titre du sondage')

@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import { createServiceClient } from '../../../utils/service-client';
 import { supabase } from '../../../utils/supabase';
 import { loadPollLifecycles, pollLifecycleStatus } from '../../../utils/sondage-lifecycle';
-import { sondageOptions } from '../../../utils/sondages';
+import { sondageOptions, sondageResultOptionIds } from '../../../utils/sondages';
 
 export const prerender = false;
 
@@ -56,12 +56,17 @@ export const GET: APIRoute = async ({ request, url }) => {
           console.error('[sondages/results] Could not verify response ownership:', responseError);
           return json({ message: setupMessage(responseError) }, 503);
         }
-        respondentOptions = new Map((responses || []).map((response) => [
-          response.poll_slug,
-          Array.isArray(response.option_ids) && response.option_ids.length
+        const candidateBySlug = new Map(candidates.map((poll) => [poll.id, poll] as const));
+        respondentOptions = new Map((responses || []).map((response) => {
+          const orderedIds = Array.isArray(response.option_ids) && response.option_ids.length
             ? response.option_ids
-            : [response.option_id],
-        ]));
+            : [response.option_id];
+          const poll = candidateBySlug.get(response.poll_slug);
+          return [
+            response.poll_slug,
+            poll ? sondageResultOptionIds(poll.data.layout, orderedIds) : orderedIds,
+          ] as const;
+        }));
       }
     }
     const eligible = liveResultsRequested
@@ -72,6 +77,7 @@ export const GET: APIRoute = async ({ request, url }) => {
     const tallies = new Map<string, Map<string, number>>();
     const responseCounts = new Map<string, number>();
     const slugs = eligible.map((poll) => poll.id);
+    const eligibleBySlug = new Map(eligible.map((poll) => [poll.id, poll] as const));
     const pageSize = 1000;
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await service
@@ -88,9 +94,10 @@ export const GET: APIRoute = async ({ request, url }) => {
       const page = (data || []) as Array<{ poll_slug: string; option_id: string; option_ids: string[] | null }>;
       page.forEach((response) => {
         const options = tallies.get(response.poll_slug) || new Map<string, number>();
-        const selectedIds = Array.isArray(response.option_ids) && response.option_ids.length
+        const orderedIds = Array.isArray(response.option_ids) && response.option_ids.length
           ? response.option_ids
           : [response.option_id];
+        const selectedIds = sondageResultOptionIds(eligibleBySlug.get(response.poll_slug)?.data.layout, orderedIds);
         selectedIds.forEach((optionId) => {
           options.set(optionId, (options.get(optionId) || 0) + 1);
         });

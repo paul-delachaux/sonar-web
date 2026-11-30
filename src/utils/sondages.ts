@@ -1,4 +1,4 @@
-export type SondageLayout = 'single_choice' | 'multiple_choice' | 'scale' | 'dichotomous';
+export type SondageLayout = 'single_choice' | 'multiple_choice' | 'scale' | 'dichotomous' | 'ranking';
 
 export type SondageOption = {
   id: string;
@@ -27,4 +27,8 @@ export function sondageOptions(poll: PollWithData): SondageOption[] {
     ];
   }
   return poll.data.options || [];
+}
+
+export function sondageResultOptionIds(layout: SondageLayout | undefined, orderedIds: string[]) {
+  return layout === 'ranking' ? orderedIds.slice(0, 1) : orderedIds;
 }

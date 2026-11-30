@@ -387,6 +387,13 @@ export const prerender = false;
           : 'Pourcentages des répondants ; le total peut dépasser 100 %.';
         meta.append(note);
       }
+      if (poll.layout === 'ranking') {
+        const note = document.createElement('span');
+        note.textContent = isEnglish()
+          ? 'Results show the items ranked in first place.'
+          : 'Résultats affichés selon les propositions classées en première place.';
+        meta.append(note);
+      }
       card.append(meta);
 
       const options = document.createElement('ul');

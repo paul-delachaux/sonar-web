@@ -277,7 +277,7 @@ const articles = defineCollection({
 const sondages = defineCollection({
   loader: glob({ pattern: '**/[^_]*.md', base: './src/content/sondages' }),
   schema: z.object({
-    layout: z.enum(['single_choice', 'multiple_choice', 'scale', 'dichotomous']).default('single_choice'),
+    layout: z.enum(['single_choice', 'multiple_choice', 'scale', 'dichotomous', 'ranking']).default('single_choice'),
     title: z.string().min(1),
     title_en: z.string().nullish().optional(),
     question: z.string().min(1),

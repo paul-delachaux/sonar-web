@@ -418,6 +418,7 @@ collections:
           - { label: "Choix multiples", value: "multiple_choice" }
           - { label: "Échelle de 1 à 10", value: "scale" }
           - { label: "Dichotomique (Oui / Non)", value: "dichotomous" }
+          - { label: "Classement (glisser-déposer)", value: "ranking" }
       - { name: "title", label: "Titre du sondage (FR)", widget: "string" }
       - { name: "title_en", label: "Titre du sondage (EN)", widget: "string", required: false }
       - { name: "question", label: "Question (FR)", widget: "text" }
@@ -436,7 +437,7 @@ collections:
         name: "options"
         widget: "sondage-options-editor"
         required: false
-        hint: "Utilisé pour les types Choix unique et Choix multiples. L’échelle et le type dichotomique génèrent leurs réponses automatiquement ; ce champ est ignoré pour ces formats."
+        hint: "Utilisé pour les choix uniques, multiples et les classements. L’échelle et le type dichotomique génèrent leurs réponses automatiquement ; ce champ est ignoré pour ces formats."
       - { label: "Visible sur le site ?", name: "isVisible", widget: "boolean", default: false, required: false, hint: "À la première mise en ligne, le compte à rebours commence au premier affichage public. À l’échéance, le sondage est terminé et retiré de l’ordre d’affichage." }
 
   - name: "sondages_order"

@@ -4,7 +4,7 @@ import { requireCmsAdmin } from '../../../utils/admin-github';
 import { createServiceClient } from '../../../utils/service-client';
 import { loadPollLifecycles, pollLifecycleStatus, pollLifecycleStorageSlug } from '../../../utils/sondage-lifecycle';
 import { orderSondages } from '../../../utils/sondages-order';
-import { sondageOptions } from '../../../utils/sondages';
+import { sondageOptions, sondageResultOptionIds } from '../../../utils/sondages';
 
 export const prerender = false;
 
@@ -104,6 +104,7 @@ export const GET: APIRoute = async ({ request, url }) => {
   const tallies = new Map<string, Map<string, number>>();
   const responseCounts = new Map<string, number>();
   const responses: StoredResponse[] = [];
+  const pollBySlug = new Map(polls.map((item) => [item.id, item] as const));
   const pageSize = 1000;
   for (let offset = 0; ; offset += pageSize) {
     let query = service
@@ -135,9 +136,10 @@ export const GET: APIRoute = async ({ request, url }) => {
     }>;
     page.forEach((response) => {
       const options = tallies.get(response.poll_slug) || new Map<string, number>();
-      const selectedIds = Array.isArray(response.option_ids) && response.option_ids.length
+      const orderedIds = Array.isArray(response.option_ids) && response.option_ids.length
         ? response.option_ids
         : [response.option_id];
+      const selectedIds = sondageResultOptionIds(pollBySlug.get(response.poll_slug)?.data.layout, orderedIds);
       selectedIds.forEach((optionId) => {
         options.set(optionId, (options.get(optionId) || 0) + 1);
       });

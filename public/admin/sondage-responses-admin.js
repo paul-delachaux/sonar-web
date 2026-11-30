@@ -86,7 +86,8 @@
       single_choice: 'Choix unique',
       multiple_choice: 'Choix multiples',
       scale: 'Échelle 1–10',
-      dichotomous: 'Oui / Non'
+      dichotomous: 'Oui / Non',
+      ranking: 'Classement'
     }[layout] || 'Choix unique';
   }
 
@@ -117,12 +118,15 @@
         : poll.isActive
           ? (poll.startedAt ? 'En cours · fin ' + formatDate(poll.endsAt) : 'En attente de mise en ligne')
           : 'Masqué';
+      var rankingNote = poll.layout === 'ranking'
+        ? '<span class="sonde-admin-total">Résultats basés sur la proposition classée en première place.</span>'
+        : '';
       return '<article class="sonde-admin-poll-card"><button type="button" class="sonde-admin-poll-open" data-poll-slug="' +
         escapeHtml(poll.slug) + '"><span class="sonde-admin-poll-heading"><strong>' +
         escapeHtml(poll.title) + '</strong><span aria-hidden="true">→</span></span><span class="sonde-admin-poll-question">' +
         escapeHtml(poll.question) + '</span><span class="sonde-admin-poll-type">' + escapeHtml(layoutLabel(poll.layout)) +
         '</span><span class="sonde-admin-poll-state">' + escapeHtml(state) + average +
-        '</span><span class="sonde-admin-poll-results">' +
+        '</span><span class="sonde-admin-poll-results">' + rankingNote +
         renderOptionResults(Array.isArray(poll.options) ? poll.options : [], Number(poll.total) || 0) +
         '</span></button>' +
         (poll.isActive
@@ -148,20 +152,25 @@
     var average = poll.layout === 'scale' && typeof poll.average === 'number'
       ? '<p class="sonde-admin-total">Moyenne : ' + escapeHtml(poll.average.toLocaleString('fr-FR', { maximumFractionDigits: 1 })) + ' / 10</p>'
       : '';
+    var rankingNote = poll.layout === 'ranking'
+      ? '<p class="sonde-admin-total">Résultats basés sur la proposition classée en première place.</p>'
+      : '';
 
     detail.innerHTML =
       '<section class="sonde-admin-summary"><h3>' + escapeHtml(poll.title) + '</h3>' +
       '<p class="sonde-admin-detail-question">' + escapeHtml(poll.question) + '</p>' +
       average +
+      rankingNote +
       renderOptionResults(options, Number(poll.total) || 0) + '</section>' +
       (responses.length
         ? '<div class="sonde-admin-response-list">' + responses.map(function (response) {
             var selectedIds = Array.isArray(response.option_ids) && response.option_ids.length
               ? response.option_ids
               : [response.option_id];
-            var answer = selectedIds.map(function (optionId) {
-              return optionLabels[optionId] || 'Réponse retirée';
-            }).join(' · ');
+            var answer = selectedIds.map(function (optionId, index) {
+              var label = optionLabels[optionId] || 'Réponse retirée';
+              return poll.layout === 'ranking' ? (index + 1) + '. ' + label : label;
+            }).join(poll.layout === 'ranking' ? ' → ' : ' · ');
             return '<article><header><strong>' +
               escapeHtml(answer) +
               '</strong><time datetime="' + escapeHtml(response.created_at) + '">' +

@@ -102,15 +102,64 @@ const activePolls = polls.map((poll) => ({
             <p class="sonde-question" data-lang-content="FR">{poll.data.question}</p>
             <p class="sonde-question" data-lang-content="EN" hidden>{poll.data.question_en || poll.data.question}</p>
 
-            <div class="sonde-poll-content">
+            <div class:list={['sonde-poll-content', poll.data.layout === 'ranking' && 'is-ranking']}>
               <div
                 class:list={['sonde-options', `is-${poll.data.layout}`]}
                 role="group"
-                aria-label={poll.data.layout === 'scale' ? 'Échelle de 1 à 10' : poll.data.layout === 'multiple_choice' ? 'Choix multiples' : 'Choix de réponse'}
-                data-aria-label-fr={poll.data.layout === 'scale' ? 'Échelle de 1 à 10' : poll.data.layout === 'multiple_choice' ? 'Choix multiples' : 'Choix de réponse'}
-                data-aria-label-en={poll.data.layout === 'scale' ? 'Scale from 1 to 10' : poll.data.layout === 'multiple_choice' ? 'Multiple choices' : 'Answer choices'}
+                aria-label={poll.data.layout === 'scale' ? 'Échelle de 1 à 10' : poll.data.layout === 'multiple_choice' ? 'Choix multiples' : poll.data.layout === 'ranking' ? 'Classement des propositions' : 'Choix de réponse'}
+                data-aria-label-fr={poll.data.layout === 'scale' ? 'Échelle de 1 à 10' : poll.data.layout === 'multiple_choice' ? 'Choix multiples' : poll.data.layout === 'ranking' ? 'Classement des propositions' : 'Choix de réponse'}
+                data-aria-label-en={poll.data.layout === 'scale' ? 'Scale from 1 to 10' : poll.data.layout === 'multiple_choice' ? 'Multiple choices' : poll.data.layout === 'ranking' ? 'Rank the items' : 'Answer choices'}
               >
-                {sondageOptions(poll).map((option) => (
+                {poll.data.layout === 'ranking' ? (
+                  <div class="sonde-ranking">
+                    <p class="sonde-ranking-help">
+                      <span data-lang-content="FR">Glisse une proposition sur le rang souhaité. Pour libérer un rang, glisse la réponse vers le banc.</span>
+                      <span data-lang-content="EN" hidden>Drag an item to the desired rank. To clear a rank, drag it back to the bank.</span>
+                    </p>
+                    <section class="sonde-ranking-column" data-ranking-bank aria-labelledby={`sonde-ranking-available-${index}`}>
+                      <h3 id={`sonde-ranking-available-${index}`} class="sonde-ranking-heading">
+                        <span data-lang-content="FR">Propositions à classer</span>
+                        <span data-lang-content="EN" hidden>Items to rank</span>
+                      </h3>
+                      <div class="sonde-ranking-available" data-ranking-available>
+                        {sondageOptions(poll).map((option) => (
+                          <button
+                            type="button"
+                            class="sonde-option"
+                            data-option-id={option.id}
+                            aria-pressed="false"
+                            draggable="true"
+                          >
+                            <span class="sonde-option-result-fill" data-result-fill aria-hidden="true"></span>
+                            <span class="sonde-option-label" data-lang-content="FR">{option.label}</span>
+                            <span class="sonde-option-label" data-lang-content="EN" hidden>{option.label_en || option.label}</span>
+                            <span class="sonde-option-percentage" data-option-percentage hidden>0%</span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                    <section class="sonde-ranking-column" aria-labelledby={`sonde-ranking-list-${index}`}>
+                      <h3 id={`sonde-ranking-list-${index}`} class="sonde-ranking-heading">
+                        <span data-lang-content="FR">Ton classement</span>
+                        <span data-lang-content="EN" hidden>Your ranking</span>
+                      </h3>
+                      <ol class="sonde-ranking-list" data-ranking-list>
+                        {sondageOptions(poll).map((_, rank) => (
+                          <li class="sonde-ranking-slot" data-ranking-slot data-rank-index={rank}>
+                            <span class="sonde-ranking-placeholder">
+                              <span class="sonde-ranking-number">{rank + 1}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+                    <p class="sonde-ranking-status" data-ranking-status aria-live="polite"></p>
+                    <p class="sonde-ranking-results-note" data-ranking-results-note hidden>
+                      <span data-lang-content="FR">Résultats affichés selon les propositions classées en première place.</span>
+                      <span data-lang-content="EN" hidden>Results show the items ranked in first place.</span>
+                    </p>
+                  </div>
+                ) : sondageOptions(poll).map((option) => (
                   <button
                     type="button"
                     class="sonde-option"
@@ -507,6 +556,153 @@ const activePolls = polls.map((poll) => ({
     display: none;
   }
 
+  .sonde-poll-content.is-ranking {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sonde-options.is-ranking {
+    display: block;
+  }
+
+  .sonde-ranking {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .sonde-ranking-column {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .sonde-ranking-heading {
+    margin: 0;
+    color: #c1c0cf;
+    font-size: .82rem;
+    font-weight: 700;
+  }
+
+  .sonde-ranking-help {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #aaa9ba;
+    font-size: .74rem;
+    line-height: 1.4;
+  }
+
+  .sonde-ranking-column[data-ranking-bank].is-drop-target {
+    outline: 2px solid #ff7900;
+    outline-offset: 3px;
+    border-radius: 12px;
+  }
+
+  .sonde-ranking-available,
+  .sonde-ranking-list {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sonde-ranking-available {
+    min-height: 100px;
+    box-sizing: border-box;
+  }
+
+  .sonde-ranking-available:empty {
+    padding: 6px;
+    border: 1px dashed #514f7c;
+    border-radius: 12px;
+    background: #080822;
+  }
+
+  .sonde-ranking-available.is-drop-target {
+    border-color: #ff7900;
+    background: #171052;
+  }
+
+  .sonde-ranking-slot {
+    min-width: 0;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 4px;
+    border: 1px dashed #514f7c;
+    border-radius: 12px;
+    background: #080822;
+  }
+
+  .sonde-ranking-slot.is-drop-target {
+    border-color: #ff7900;
+    background: #171052;
+  }
+
+  :global(.sonde-ranking-placeholder) {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+  }
+
+  :global(.sonde-ranking-number) {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #ff7900;
+    color: #080822;
+    font-size: .8rem;
+    font-weight: 800;
+  }
+
+  :global(.sonde-ranking-entry) {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+
+  :global(.sonde-ranking-entry) .sonde-option {
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: grab;
+  }
+
+  :global(.sonde-ranking-entry) .sonde-option.is-ranked {
+    border-color: #ff7900;
+    background: #171052;
+    box-shadow: inset 3px 0 #ff7900;
+  }
+
+  .sonde-ranking-status,
+  .sonde-ranking-results-note {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #aaa9ba;
+    font-size: .78rem;
+    line-height: 1.4;
+  }
+
+  .sonde-ranking-results-note {
+    color: #ffc184;
+  }
+
+  @media (max-width: 700px) {
+    .sonde-ranking {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .sonde-ranking-status:empty {
+    display: none;
+  }
+
   .sonde-options.is-multiple_choice .sonde-option {
     border-radius: 14px;
   }
@@ -672,6 +868,11 @@ const activePolls = polls.map((poll) => ({
     outline-offset: 2px;
   }
 
+  .sonde-response-panel textarea:disabled {
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
   .sonde-private-note {
     margin: 8px 0 2px;
     color: #aaa9ba;
@@ -735,16 +936,37 @@ const activePolls = polls.map((poll) => ({
   }
 
   .sonde-slide-controls button {
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     padding: 0;
+    border: 2px solid #ff9a3c;
     border-radius: 50%;
-    font-size: 1.2rem;
+    background: #080822;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .55);
+    color: #fff;
+    font-size: 1.45rem;
+    font-weight: 700;
+    transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+
+  .sonde-slide-controls button:hover {
+    transform: translateY(-1px);
+    border-color: #ffad52;
+    background: #ff7900;
+    box-shadow: 0 0 0 4px rgba(255, 121, 0, .2), 0 5px 16px rgba(0, 0, 0, .55);
+    color: #080822;
   }
 
   .sonde-slide-controls span {
     min-width: 64px;
-    color: #c1c0cf;
+    padding: 8px 12px;
+    border: 1px solid #ff9a3c;
+    border-radius: 999px;
+    background: #080822;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .55);
+    color: #fff;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     text-align: center;
   }
 
@@ -1049,6 +1271,8 @@ const activePolls = polls.map((poll) => ({
   const pollStateStatus = document.querySelector<HTMLElement>('#sonde-state-status');
   const welcomeLogin = document.querySelector<HTMLElement>('[data-welcome-login]');
   const welcomeKeyPrefix = 'sonar-sonde-welcome-v1:';
+  const rankingDraftPrefix = 'sonar-sonde-ranking-draft-v1:';
+  const rankingOrders = new WeakMap<HTMLElement, string[]>();
   let activeIndex = 0;
   let currentSession: Awaited<ReturnType<ReturnType<typeof getBrowserSupabase>['auth']['getSession']>>['data']['session'] = null;
   let authSubscription: { unsubscribe: () => void } | null = null;
@@ -1188,6 +1412,8 @@ const activePolls = polls.map((poll) => ({
         fill.style.width = `${value}%`;
       }
     });
+    const rankingNote = card.querySelector<HTMLElement>('[data-ranking-results-note]');
+    if (rankingNote) rankingNote.hidden = false;
   }
 
   function hideLiveResults(card: HTMLElement) {
@@ -1198,6 +1424,8 @@ const activePolls = polls.map((poll) => ({
       if (fill) fill.style.width = '0%';
       if (percentage) percentage.hidden = true;
     });
+    const rankingNote = card.querySelector<HTMLElement>('[data-ranking-results-note]');
+    if (rankingNote) rankingNote.hidden = true;
   }
 
   async function refreshLiveResults() {
@@ -1245,10 +1473,149 @@ const activePolls = polls.map((poll) => ({
     status.classList.toggle('is-error', isError);
   }
 
+  function focusRankingPoll(card: HTMLElement) {
+    if (page?.dataset.mode !== 'grid') return;
+    const index = cards.indexOf(card);
+    if (index < 0) return;
+    card.dataset.returnToGridAfterVote = 'true';
+    activeIndex = index;
+    setMode('focus');
+  }
+
+  function renderRanking(card: HTMLElement) {
+    if (card.dataset.layout !== 'ranking') return;
+    const available = card.querySelector<HTMLElement>('[data-ranking-available]');
+    const slots = Array.from(card.querySelectorAll<HTMLElement>('[data-ranking-slot]'));
+    const submit = card.querySelector<HTMLButtonElement>('[data-submit-poll]');
+    const status = card.querySelector<HTMLElement>('[data-ranking-status]');
+    if (!available || !slots.length) return;
+
+    const buttons = new Map(
+      Array.from(card.querySelectorAll<HTMLButtonElement>('[data-option-id]'))
+        .map((button) => [button.dataset.optionId || '', button] as const),
+    );
+    const saved = Boolean(card.dataset.savedOption);
+    const previousOrder = rankingOrders.get(card) || [];
+    const seen = new Set<string>();
+    const ranked = Array.from({ length: slots.length }, (_, index) => {
+      const optionId = previousOrder[index] || '';
+      if (!optionId || !buttons.has(optionId) || seen.has(optionId)) return '';
+      seen.add(optionId);
+      return optionId;
+    });
+    rankingOrders.set(card, ranked);
+    available.replaceChildren();
+    available.classList.remove('is-drop-target');
+    card.querySelector<HTMLElement>('[data-ranking-bank]')?.classList.remove('is-drop-target');
+
+    slots.forEach((slot, index) => {
+      slot.replaceChildren();
+      slot.classList.remove('is-drop-target');
+      const optionId = ranked[index];
+      const option = optionId ? buttons.get(optionId) : undefined;
+      if (!optionId || !option) {
+        const placeholder = document.createElement('span');
+        placeholder.className = 'sonde-ranking-placeholder';
+        const number = document.createElement('span');
+        number.className = 'sonde-ranking-number';
+        number.textContent = String(index + 1);
+        placeholder.append(number);
+        slot.append(placeholder);
+        return;
+      }
+
+      const entry = document.createElement('div');
+      entry.className = 'sonde-ranking-entry';
+      const number = document.createElement('span');
+      number.className = 'sonde-ranking-number';
+      number.textContent = String(index + 1);
+      option.classList.add('is-ranked');
+      option.setAttribute('aria-pressed', 'true');
+      option.disabled = saved;
+      option.draggable = !saved;
+      const optionLabel = option.querySelector<HTMLElement>('.sonde-option-label:not([hidden])')?.textContent?.trim() || '';
+      option.setAttribute('aria-label', textForLanguage(
+        `Position ${index + 1} : ${optionLabel}`,
+        `Rank ${index + 1}: ${optionLabel}`,
+      ));
+      entry.append(number, option);
+      slot.append(entry);
+    });
+
+    buttons.forEach((option, id) => {
+      if (ranked.includes(id)) return;
+      option.classList.remove('is-ranked');
+      option.removeAttribute('aria-label');
+      option.setAttribute('aria-pressed', 'false');
+      option.disabled = saved;
+      option.draggable = !saved;
+      available.append(option);
+    });
+    if (status) {
+      const rankedCount = ranked.filter(Boolean).length;
+      status.textContent = textForLanguage(
+        `${rankedCount} / ${slots.length} propositions classées.`,
+        `${rankedCount} / ${slots.length} items ranked.`,
+      );
+    }
+    if (submit) {
+      submit.disabled = saved || !currentSession?.access_token || ranked.some((optionId) => !optionId);
+    }
+  }
+
+  function rankingDraftKey(card: HTMLElement) {
+    const userId = currentSession?.user?.id || 'guest';
+    return rankingDraftPrefix + encodeURIComponent(userId) + ':' + encodeURIComponent(card.dataset.pollSlug || '');
+  }
+
+  function persistRankingDraft(card: HTMLElement) {
+    if (card.dataset.layout !== 'ranking') return;
+    try {
+      const key = rankingDraftKey(card);
+      const order = rankingOrders.get(card) || [];
+      if (card.dataset.savedOption || !order.some(Boolean)) {
+        sessionStorage.removeItem(key);
+      } else {
+        sessionStorage.setItem(key, JSON.stringify(order));
+      }
+    } catch (error) {
+      console.error('[sondages] Could not persist ranking draft:', error);
+      setCardStatus(card, textForLanguage(
+        'Le brouillon du classement ne peut pas être conservé sur cet appareil.',
+        'The ranking draft could not be saved on this device.',
+      ), true);
+    }
+  }
+
+  function restoreRankingDraft(card: HTMLElement) {
+    if (card.dataset.layout !== 'ranking' || card.dataset.savedOption) return;
+    try {
+      const draft = sessionStorage.getItem(rankingDraftKey(card));
+      if (!draft) return;
+      const order: unknown = JSON.parse(draft);
+      if (!Array.isArray(order) || !order.every((optionId: unknown): optionId is string => typeof optionId === 'string')) {
+        throw new Error('The saved ranking draft has an invalid format.');
+      }
+      rankingOrders.set(card, order);
+      renderRanking(card);
+    } catch (error) {
+      console.error('[sondages] Could not restore ranking draft:', error);
+      setCardStatus(card, textForLanguage(
+        'Le brouillon du classement n’a pas pu être restauré.',
+        'The ranking draft could not be restored.',
+      ), true);
+    }
+  }
+
   function updateSavedOption(card: HTMLElement, optionId: string | null, optionIds?: string[]) {
     const savedIds = optionIds && optionIds.length ? optionIds : optionId ? [optionId] : [];
     card.dataset.savedOption = savedIds[0] || '';
     const saved = savedIds.length > 0;
+    if (card.dataset.layout === 'ranking') {
+      rankingOrders.set(card, saved ? savedIds.slice() : []);
+      if (saved) persistRankingDraft(card);
+      renderRanking(card);
+    }
     card.querySelectorAll<HTMLButtonElement>('[data-option-id]').forEach((button) => {
       button.classList.toggle('is-saved', savedIds.indexOf(button.dataset.optionId || '') !== -1);
       button.disabled = saved;
@@ -1271,6 +1638,7 @@ const activePolls = polls.map((poll) => ({
       if (englishLabel) englishLabel.textContent = saved ? 'Response sent' : 'Submit';
       submit.disabled = saved || !currentSession?.access_token;
     }
+    if (card.dataset.layout === 'ranking') renderRanking(card);
     if (!optionId) hideLiveResults(card);
   }
 
@@ -1291,6 +1659,7 @@ const activePolls = polls.map((poll) => ({
       const explanation = card.querySelector<HTMLTextAreaElement>('[data-explanation]');
       if (explanation) explanation.disabled = hasAnswered;
       card.dataset.authState = isAuthenticated ? 'user' : 'guest';
+      if (card.dataset.layout === 'ranking') renderRanking(card);
     });
   }
 
@@ -1338,6 +1707,7 @@ const activePolls = polls.map((poll) => ({
       if (authStatus) authStatus.textContent = '';
       void loadSavedResponses(session.access_token);
     } else if (cards.length) {
+      cards.forEach(restoreRankingDraft);
       if (authStatus) {
         authStatus.textContent = textForLanguage(
           'Connecte-toi pour enregistrer tes réponses.',
@@ -1350,6 +1720,7 @@ const activePolls = polls.map((poll) => ({
   async function loadSavedResponses(token: string) {
     await Promise.all(cards.map(async (card) => {
       const slug = card.dataset.pollSlug || '';
+      restoreRankingDraft(card);
       try {
         const response = await fetch('/api/sondages/vote?poll=' + encodeURIComponent(slug), {
           headers: { Authorization: 'Bearer ' + token },
@@ -1360,6 +1731,7 @@ const activePolls = polls.map((poll) => ({
         const saved = data.response;
         if (!saved) {
           updateSavedOption(card, null);
+          restoreRankingDraft(card);
           return;
         }
         const savedOptionIds = Array.isArray(saved.option_ids) && saved.option_ids.length
@@ -1501,6 +1873,11 @@ const activePolls = polls.map((poll) => ({
     });
 
     cards.forEach((card) => {
+      if (card.dataset.layout === 'ranking') {
+        rankingOrders.set(card, []);
+        renderRanking(card);
+      }
+
       card.addEventListener('click', (event) => {
         if (page?.dataset.mode !== 'grid') return;
         const target = event.target as HTMLElement | null;
@@ -1521,21 +1898,114 @@ const activePolls = polls.map((poll) => ({
         setMode('focus');
       });
 
+      card.addEventListener('dragstart', (event) => {
+        if (card.dataset.layout !== 'ranking' || card.dataset.savedOption) return;
+        const target = event.target as HTMLElement | null;
+        const option = target?.closest<HTMLButtonElement>('[data-option-id]');
+        if (!option || !event.dataTransfer) return;
+        event.dataTransfer.setData('text/plain', option.dataset.optionId || '');
+        event.dataTransfer.effectAllowed = 'move';
+      });
+
+      card.addEventListener('dragover', (event) => {
+        if (card.dataset.layout !== 'ranking' || card.dataset.savedOption) return;
+        const target = event.target as HTMLElement | null;
+        const slot = target?.closest<HTMLElement>('[data-ranking-slot]');
+        const available = target?.closest<HTMLElement>('[data-ranking-available]');
+        const bank = target?.closest<HTMLElement>('[data-ranking-bank]');
+        if (!slot && !available && !bank) return;
+        event.preventDefault();
+        slot?.classList.add('is-drop-target');
+        available?.classList.add('is-drop-target');
+        bank?.classList.add('is-drop-target');
+      });
+
+      card.addEventListener('dragleave', (event) => {
+        const target = event.target as HTMLElement | null;
+        target?.closest<HTMLElement>('[data-ranking-slot]')?.classList.remove('is-drop-target');
+        const available = target?.closest<HTMLElement>('[data-ranking-available]');
+        if (available && (!event.relatedTarget || !available.contains(event.relatedTarget as Node))) {
+          available.classList.remove('is-drop-target');
+        }
+        const bank = target?.closest<HTMLElement>('[data-ranking-bank]');
+        if (bank && (!event.relatedTarget || !bank.contains(event.relatedTarget as Node))) {
+          bank.classList.remove('is-drop-target');
+        }
+      });
+
+      card.addEventListener('dragend', () => {
+        card.querySelectorAll<HTMLElement>('[data-ranking-slot]').forEach((item) => item.classList.remove('is-drop-target'));
+        card.querySelector<HTMLElement>('[data-ranking-available]')?.classList.remove('is-drop-target');
+        card.querySelector<HTMLElement>('[data-ranking-bank]')?.classList.remove('is-drop-target');
+      });
+
+      card.addEventListener('drop', (event) => {
+        if (card.dataset.layout !== 'ranking' || card.dataset.savedOption) return;
+        const target = event.target as HTMLElement | null;
+        const slot = target?.closest<HTMLElement>('[data-ranking-slot]');
+        const bank = target?.closest<HTMLElement>('[data-ranking-available]')
+          || target?.closest<HTMLElement>('[data-ranking-bank]');
+        if (!slot && !bank) return;
+        event.preventDefault();
+        card.querySelectorAll<HTMLElement>('[data-ranking-slot]').forEach((item) => item.classList.remove('is-drop-target'));
+        card.querySelector<HTMLElement>('[data-ranking-available]')?.classList.remove('is-drop-target');
+        bank?.classList.remove('is-drop-target');
+        const optionId = event.dataTransfer?.getData('text/plain') || '';
+        if (!optionId) return;
+        const order = rankingOrders.get(card) || [];
+        const previousIndex = order.indexOf(optionId);
+        if (bank) {
+          if (previousIndex < 0) return;
+          order[previousIndex] = '';
+        } else if (slot) {
+          const targetIndex = Number(slot.dataset.rankIndex);
+          if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= order.length) return;
+          if (previousIndex >= 0) {
+            [order[previousIndex], order[targetIndex]] = [order[targetIndex], order[previousIndex]];
+          } else {
+            order[targetIndex] = optionId;
+          }
+        }
+        rankingOrders.set(card, order);
+        persistRankingDraft(card);
+        renderRanking(card);
+        setCardStatus(card, '');
+        focusRankingPoll(card);
+      });
+
       card.querySelectorAll<HTMLButtonElement>('[data-option-id]').forEach((button) => {
         button.addEventListener('click', (event) => {
           event.stopPropagation();
-            const selectedFromGrid = page?.dataset.mode === 'grid';
-            const isMultipleChoice = card.dataset.layout === 'multiple_choice';
-            if (isMultipleChoice) {
-              button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
-            } else {
-              card.querySelectorAll<HTMLButtonElement>('[data-option-id]').forEach((option) => {
-                option.setAttribute('aria-pressed', option === button ? 'true' : 'false');
-              });
+          if (card.dataset.savedOption) return;
+          if (card.dataset.layout === 'ranking') {
+            const optionId = button.dataset.optionId || '';
+            const order = rankingOrders.get(card) || [];
+            const emptyIndex = order.findIndex((rankedOptionId) => !rankedOptionId);
+            if (!order.includes(optionId) && emptyIndex >= 0 && !card.dataset.savedOption) {
+              order[emptyIndex] = optionId;
+              rankingOrders.set(card, order);
+              persistRankingDraft(card);
+              renderRanking(card);
+              setCardStatus(card, '');
+              focusRankingPoll(card);
+              Array.from(card.querySelectorAll<HTMLButtonElement>('[data-option-id]'))
+                .find((option) => option.dataset.optionId === optionId)
+                ?.focus();
             }
-            setCardStatus(card, '');
-            if (selectedFromGrid) {
-              card.dataset.returnToGridAfterVote = 'true';
+            return;
+          }
+          const selectedFromGrid = page?.dataset.mode === 'grid';
+          const isMultipleChoice = card.dataset.layout === 'multiple_choice';
+          if (isMultipleChoice) {
+            button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+          } else {
+            card.querySelectorAll<HTMLButtonElement>('[data-option-id]').forEach((option) => {
+              option.setAttribute('aria-pressed', option === button ? 'true' : 'false');
+            });
+          }
+          setCardStatus(card, '');
+          if (selectedFromGrid) {
+            card.dataset.returnToGridAfterVote = 'true';
             const index = cards.indexOf(card);
             if (index < 0) return;
             activeIndex = index;
@@ -1551,9 +2021,15 @@ const activePolls = polls.map((poll) => ({
 
       card.querySelector<HTMLButtonElement>('[data-submit-poll]')?.addEventListener('click', async () => {
         const selectedOptions = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-option-id][aria-pressed="true"]'));
-        const selectedIds = selectedOptions.map((option) => option.dataset.optionId || '').filter(Boolean);
-        if (!selectedIds.length) {
-          setCardStatus(card, textForLanguage('Choisis une réponse avant de continuer.', 'Choose an answer before continuing.'), true);
+        const selectedIds = card.dataset.layout === 'ranking'
+          ? (rankingOrders.get(card) || []).filter(Boolean)
+          : selectedOptions.map((option) => option.dataset.optionId || '').filter(Boolean);
+        const rankingComplete = card.dataset.layout !== 'ranking'
+          || selectedIds.length === card.querySelectorAll('[data-ranking-slot]').length;
+        if (!selectedIds.length || !rankingComplete) {
+          setCardStatus(card, card.dataset.layout === 'ranking'
+            ? textForLanguage('Classe toutes les propositions avant de continuer.', 'Rank all items before continuing.')
+            : textForLanguage('Choisis une réponse avant de continuer.', 'Choose an answer before continuing.'), true);
           return;
         }
         if (!currentSession?.access_token) {
@@ -1638,6 +2114,7 @@ const activePolls = polls.map((poll) => ({
 
     window.addEventListener('languageChanged', () => {
       setPlaceholderLanguage();
+      cards.forEach(renderRanking);
       updateCountdowns();
       void refreshLiveResults();
       if (!cards.length) showNoPollsMessage();
