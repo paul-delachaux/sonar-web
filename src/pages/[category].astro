@@ -21,7 +21,11 @@ if (!domain || !domain.visible || reserved.has(String(category || ''))) {
 
 const allowed = new Set(articleCategorySlugsOnPage(domain.slug).map((s) => s.toLowerCase()));
 const articles = (await getCollection('articles'))
-    .filter((art) => allowed.has(String(art.data.category || '').toLowerCase()) && art.data.isVisible !== false)
+    .filter((art) => {
+        const isVideoArticle = domain.slug === 'video' && art.data.layout_type === 'video_article';
+        const matchesDomain = allowed.has(String(art.data.category || '').toLowerCase());
+        return (isVideoArticle || matchesDomain) && art.data.isVisible !== false;
+    })
     .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
 ---
 

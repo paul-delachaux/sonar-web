@@ -10,6 +10,7 @@ import ReadLaterClock from '../../components/ReadLaterClock.astro';
 import CategoryBadge from '../../components/CategoryBadge.astro';
 import BriefRecommendationCard from '../../components/BriefRecommendationCard.astro';
 import RevueMusicaleLayout from '../../components/RevueMusicaleLayout.astro';
+import VideoArticleLayout from '../../components/VideoArticleLayout.astro';
 import AuthorProfileHover from '../../components/AuthorProfileHover.astro';
 import { supabase } from '../../utils/supabase';
 import { normalizeMediaBlocks } from '../../utils/body-blocks';
@@ -133,6 +134,7 @@ const bodyFrHtml = markdownToHtml(String(article.body || ''));
 
 const isBreve = article.data.layout_type === 'breve';
 const isRevue = article.data.layout_type === 'revue_musicale';
+const isVideoArticle = article.data.layout_type === 'video_article';
 
 const hasEn = Boolean(article.data.title_en && String(article.data.title_en).trim() !== "");
 const bodyEnHtml = article.data.body_en ? markdownToHtml(String(article.data.body_en)) : "";
@@ -205,7 +207,7 @@ const briefRecommendationsByCategory = Array.from(
     .entries()
 ).sort(([a], [b]) => categoryLabel(a, 'FR').localeCompare(categoryLabel(b, 'FR'), 'fr'));
 
-const mediaBlocks = isRevue ? [] : normalizeMediaBlocks(article.data);
+const mediaBlocks = isRevue || isVideoArticle ? [] : normalizeMediaBlocks(article.data);
 const tweetBlocks = mediaBlocks.filter((block) => block.type === 'tweet' && block.url);
 
 const selectedAuthors = [article.data.author, article.data.author2]
@@ -376,6 +378,23 @@ const introCaptionEN = introEN.caption;
       sources={article.data.consulted_sources || []}
       rows={article.data.revue_rows || []}
     />
+  ) : isVideoArticle ? (
+    <VideoArticleLayout
+        slug={article.id}
+        titleFR={titleFR}
+        titleEN={titleEN}
+        descFR={descFR}
+        descEN={descEN}
+        authors={authorProfiles}
+        readingTime={readingTime}
+        dateAfficheeFR={dateAfficheeFR}
+        dateAfficheeEN={dateAfficheeEN}
+        heureAfficheeFR={heureAfficheeFR}
+        heureAfficheeEN={heureAfficheeEN}
+        media={article.data.video_media || []}
+        facts={article.data.video_facts || []}
+        sources={article.data.consulted_sources || []}
+      />
   ) : isBreve ? (
     <div class="breve-wrapper">
       <FavoriteStar slug={article.id} />

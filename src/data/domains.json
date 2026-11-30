@@ -34,6 +34,13 @@
       "labelEn": "Environment",
       "slug": "environnement",
       "order": 5
+    },
+    {
+      "slug": "video",
+      "label": "Vidéo",
+      "labelEn": "Video",
+      "visible": true,
+      "order": 6
     }
   ],
   "subdomains": [

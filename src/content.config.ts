@@ -57,7 +57,7 @@ const articles = defineCollection({
     ]).nullish().optional(),
 
     // --- NOUVEAU : TYPE DE LAYOUT ---
-    layout_type: z.enum(['classique', 'breve', 'revue_musicale']).default('classique'),
+    layout_type: z.enum(['classique', 'breve', 'revue_musicale', 'video_article']).default('classique'),
 
     date: z.coerce.date(),
 
@@ -204,6 +204,22 @@ const articles = defineCollection({
       })
     ).optional(),
 
+    video_media: z.array(
+      z.object({
+        url: z.string().nullish().optional(),
+        caption: z.string().nullish().optional(),
+        caption_en: z.string().nullish().optional(),
+      })
+    ).optional(),
+    video_facts: z.array(
+      z.object({
+        title: z.string().nullish().optional(),
+        title_en: z.string().nullish().optional(),
+        text: z.string().nullish().optional(),
+        text_en: z.string().nullish().optional(),
+      })
+    ).optional(),
+
     isVisible: z.preprocess(
       val => val === undefined ? true : val,
       z.boolean()
@@ -253,7 +269,9 @@ const articles = defineCollection({
         })
       ).optional()
     }).optional()
-  }),
+  }).transform((article) => article.layout_type === 'video_article'
+    ? { ...article, category: 'video' }
+    : article),
 });
 
 const sondages = defineCollection({

@@ -441,20 +441,21 @@ const activePolls = polls.map((poll) => ({
 
   .sonde-poll-heading h2 {
     margin: 0;
-    color: #fff;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(1.25rem, 2.4vw, 1.8rem);
-    text-decoration: underline;
-    text-decoration-color: rgba(255, 121, 0, .7);
-    text-underline-offset: 4px;
+    color: #ff7900;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.25;
   }
 
   .sonde-question {
     min-height: 3em;
     margin: 0 0 20px;
     color: #e8e7ef;
-    font-size: .96rem;
-    line-height: 1.5;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.23;
     white-space: pre-line;
   }
 
@@ -864,10 +865,6 @@ const activePolls = polls.map((poll) => ({
 
   .sonde-view[data-mode="focus"] .sonde-poll-card {
     padding: clamp(20px, 4vw, 42px);
-  }
-
-  .sonde-view[data-mode="focus"] .sonde-poll-heading h2 {
-    font-size: clamp(1.55rem, 3.8vw, 2.5rem);
   }
 
   .sonde-view[data-mode="focus"] .sonde-response-panel {

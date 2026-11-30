@@ -892,8 +892,8 @@
   <script src="/admin/revue-rows-editor.js?v=20261127a"></script>
   <script src="/admin/domain-featured-editor.js?v=20261125a"></script>
   <script src="/admin/homepage-featured-editor.js?v=20261125a"></script>
-  <script src="/admin/sondage-admin.js?v=20261127i"></script>
-  <script src="/admin/cms-boot.js?v=20261127a"></script>
+  <script src="/admin/sondage-admin.js?v=20261130a"></script>
+  <script src="/admin/cms-boot.js?v=20261130b"></script>
   <script src="/admin/domains-admin.js?v=20261125a"></script>
   <script src="/admin/moderation.js?v=20261126a"></script>
   <script src="/admin/bulk-admin.js?v=20261127a"></script>
@@ -2977,6 +2977,32 @@
     const PREVIEW_STYLES = `
       .article-wrapper, .breve-wrapper { background-color: #02001d; max-width: 1200px; margin: 20px auto; border-radius: 8px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #ffffff; text-align: left; }
       .article-container, .breve-layout-container { padding: 40px 30px; }
+      .video-article-preview { max-width: 1200px; margin: 20px auto; padding: 40px; border-radius: 8px; background: #02001d; color: #fff; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; text-align: left; }
+      .video-article-preview-header { margin-bottom: 36px; padding-bottom: 28px; border-bottom: 1px solid #fff; }
+      .video-article-preview-kicker { margin: 0 0 14px; color: #ff9a3c; font-size: 1.05rem; font-weight: 800; letter-spacing: .08em; text-align: left; }
+      .video-article-preview-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; text-align: left; }
+      .video-article-preview-header-main { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: flex-start; gap: 20px; text-align: left; }
+      .video-article-preview-title { margin: 0; font-size: 1.8rem; line-height: 1.2; }
+      .video-article-preview-intro { width: min(420px, 42%); flex-shrink: 0; margin: 0; color: #e5e7eb; font-size: 1rem; line-height: 1.5; text-align: left; white-space: pre-wrap; }
+      .video-article-preview-header-main .author-name,
+      .video-article-preview-header-main .publication-date { text-align: left; }
+      .video-article-preview-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(320px,360px); gap: 20px; align-items: start; }
+      .video-article-preview-media-list { display: flex; flex-direction: column; gap: 16px; }
+      .video-article-preview-media { display: flex; min-height: 120px; flex-direction: column; justify-content: center; gap: 8px; padding: 16px; border: 1px solid #292744; border-radius: 8px; background: #080725; overflow-wrap: anywhere; }
+      .video-article-preview-media strong { color: #ff9a3c; font-size: .78rem; text-transform: uppercase; }
+      .video-article-preview-media span { color: #d7d6e2; font-size: .85rem; }
+      .video-article-preview-caption { margin: 0; color: #aaa9b7; font-size: .8rem; }
+      .video-article-preview-sidebar { padding: 16px; border: 1px solid #302d4c; border-top: 3px solid #ff7900; border-radius: 8px; background: #10102d; }
+      .video-article-preview-sidebar h2 { margin: 0 0 12px; color: #ff9a3c; font-size: .9rem; text-transform: uppercase; }
+      .video-article-preview-fact { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+      .video-article-preview-fact:last-child { border-bottom: 0; }
+      .video-article-preview-fact strong { display: block; margin-bottom: 4px; color: #fff; }
+      .video-article-preview-fact span { color: #d7d6e2; font-size: .85rem; line-height: 1.45; white-space: pre-line; }
+      @media (max-width: 968px) {
+        .video-article-preview-header-top { flex-direction: column; gap: 16px; }
+        .video-article-preview-intro { width: 100%; }
+        .video-article-preview-grid { grid-template-columns: 1fr; }
+      }
 
       /* --- Articles classiques --- */
       .article-header { border-bottom: 1px solid #1f2937; padding-bottom: 30px; margin-bottom: 30px; }
@@ -3141,6 +3167,8 @@
 
       @media (max-width: 768px) {
         .article-grid, .breve-body-grid { grid-template-columns: 1fr; }
+        .video-article-preview-grid { grid-template-columns: 1fr; }
+        .video-article-preview { padding: 20px; }
         .breve-header-main { flex-direction: column; }
         .breve-description { width: 100%; }
         .home-preview .main-grid,
@@ -3446,6 +3474,94 @@
       .revue-audio-time { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
       .revue-audio-title { font-size: 0.8rem; font-weight: 700; }
     `;
+
+    const VideoArticlePreview = createClass({
+      componentDidMount: function() { rememberPreviewContext(this.props); },
+      componentDidUpdate: function() { rememberPreviewContext(this.props); },
+      render: function() {
+        const entry = this.props.entry;
+        const title = entry.getIn(['data', 'title']) || 'Titre de l’article vidéo';
+        const mediaValue = entry.getIn(['data', 'video_media']);
+        const media = mediaValue && mediaValue.toJS ? mediaValue.toJS() : (Array.isArray(mediaValue) ? mediaValue : []);
+        const factsValue = entry.getIn(['data', 'video_facts']);
+        const facts = factsValue && factsValue.toJS ? factsValue.toJS() : (Array.isArray(factsValue) ? factsValue : []);
+        const authors = getPreviewAuthors(entry);
+        const readingTime = entry.getIn(['data', 'reading_time']) || 5;
+        const dateFormatted = formatDateFR(entry.getIn(['data', 'date']));
+        const visibleMedia = media.filter(function(item) { return item && String(item.url || '').trim(); });
+        const visibleFacts = facts.filter(function(item) { return item && (item.title || item.title_en || item.text || item.text_en); });
+
+        function providerLabel(value) {
+          const url = String(value || '').toLowerCase();
+          if (/youtu\.be|youtube\.com/.test(url)) return 'YouTube';
+          if (/instagram\.com/.test(url)) return 'Instagram';
+          if (/tiktok\.com/.test(url)) return 'TikTok';
+          if (/substack\.com/.test(url)) return 'Substack';
+          if (/vimeo\.com/.test(url)) return 'Vimeo';
+          return 'Lien externe';
+        }
+
+        return h('div', { style: { padding: '20px', background: '#000000', minHeight: '100vh', fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif" } },
+          h('style', {}, PREVIEW_STYLES),
+          h('article', { className: 'video-article-preview' },
+            h('header', { className: 'video-article-preview-header' },
+              h('p', { className: 'video-article-preview-kicker' }, 'VIDÉO'),
+              h('div', { className: 'video-article-preview-header-top' },
+                h('div', { className: 'video-article-preview-header-main' },
+                  h('h1', { className: 'video-article-preview-title', 'data-sonar-editor-field': 'title' }, title),
+                  h('div', { className: 'author-meta-block' },
+                    h('div', { className: 'author-avatar-group' },
+                      ...authors.map(function(author, index) {
+                        return h('img', { key: index, src: author.avatarUrl, className: 'author-avatar', alt: author.name });
+                      })
+                    ),
+                    h('div', { className: 'author-text-meta' },
+                      h('p', { className: 'author-name' }, 'Par ', authors.map(function(author) { return author.name; }).join(' et ')),
+                      h('p', { className: 'publication-date' }, readingTime + ' min · ' + dateFormatted.date + ' · ' + dateFormatted.time)
+                    )
+                  )
+                ),
+                renderIntro(entry, 'video-article-preview-intro')
+              )
+            ),
+            h('div', { className: 'video-article-preview-grid' },
+              h('main', { className: 'video-article-preview-media-list' },
+                ...(visibleMedia.length ? visibleMedia.map(function(item, index) {
+                  return h('div', {
+                    key: index,
+                    className: 'video-article-preview-media',
+                    'data-sonar-editor-field': 'video_media',
+                    'data-sonar-editor-index': index
+                  },
+                    h('strong', {}, providerLabel(item.url)),
+                    h('span', {}, item.url),
+                    item.caption && h('p', { className: 'video-article-preview-caption' }, item.caption)
+                  );
+                }) : [h('div', { className: 'video-article-preview-media' }, h('span', {}, 'Les vidéos et publications apparaîtront ici.'))])
+              ),
+              h('aside', { className: 'video-article-preview-sidebar' },
+                h('h2', {}, 'À retenir'),
+                ...(visibleFacts.length ? visibleFacts.map(function(item, index) {
+                  return h('div', {
+                    key: index,
+                    className: 'video-article-preview-fact',
+                    'data-sonar-editor-field': 'video_facts',
+                    'data-sonar-editor-index': index
+                  },
+                    item.title && h('strong', {}, item.title),
+                    item.text && h('span', {}, item.text)
+                  );
+                }) : [h('p', { className: 'article-sources-empty' }, 'Les informations importantes apparaîtront ici.')])
+              )
+            ),
+            h('footer', { className: 'article-sources' },
+              h('h2', {}, 'Sources consultables'),
+              renderSourcesList(entry) || h('p', { className: 'article-sources-empty' }, 'Aucune source externe enregistrée.')
+            )
+          )
+        );
+      }
+    });
 
     const RevuePreview = createClass({
       componentDidMount: function() {
@@ -4006,6 +4122,7 @@
     });
 
     CMS.registerPreviewTemplate("articles", ArticlePreview);
+    CMS.registerPreviewTemplate("articles_video", VideoArticlePreview);
     CMS.registerPreviewTemplate("breves", BrevePreview);
     CMS.registerPreviewTemplate("revues_musicales", RevuePreview);
     CMS.registerPreviewTemplate("settings", SettingsPreview);
@@ -4544,7 +4661,7 @@
       const SIDEBAR_GROUPS = [
         {
           title: "Création d'articles",
-          collections: ["articles", "breves", "revues_musicales"]
+          collections: ["articles", "articles_video", "breves", "revues_musicales"]
         },
         {
           title: "La Sonde",
@@ -4553,7 +4670,9 @@
         {
           title: "Catégories",
           collections: (window.__SONAR_DOMAINS || []).length
-            ? (window.__SONAR_DOMAINS || []).map(function(domain) {
+            ? (window.__SONAR_DOMAINS || []).filter(function(domain) {
+                return domain.slug !== 'video';
+              }).map(function(domain) {
                 return window.SonarDomainCollectionName
                   ? window.SonarDomainCollectionName(domain.slug)
                   : ('articles_' + String(domain.slug || '').replace(/[^a-z0-9]+/gi, '_'));

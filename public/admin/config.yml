@@ -18,7 +18,7 @@ collections:
     folder: "src/content/articles"
     create: true
     slug: "{{slug}}"
-    filter: { field: "layout_type", pattern: "^(?!breve$).*" }
+    filter: { field: "layout_type", pattern: "^(?!breve$|video_article$).*" }
     fields:
       # --- VERSION FRANÇAISE ---
       - { name: "version_fr_sep", widget: "separator", label: "🇫🇷 Version Française", collapsed: false, required: false }
@@ -239,7 +239,84 @@ collections:
       - { label: "Utiliser la miniature custom ?", name: "use_thumbnail", widget: "boolean", default: false, required: false }
 
   # ==========================================
-  # 2b. COLLECTION : REVUES MUSICALES
+  # 2b. COLLECTION : ARTICLES VIDÉO
+  # ==========================================
+  - name: "articles_video"
+    label: "Articles vidéo"
+    label_singular: "Article vidéo"
+    folder: "src/content/articles"
+    create: true
+    slug: "{{slug}}"
+    filter: { field: "layout_type", value: "video_article" }
+    fields:
+      - { name: "layout_type", widget: "hidden", default: "video_article" }
+      - { name: "category", widget: "hidden", default: "video" }
+      - { name: "version_fr_sep", widget: "separator", label: "🇫🇷 Version Française", collapsed: false, required: false }
+      - { name: "title", label: "Titre (FR)", widget: "string" }
+      - { name: "description", label: "Introduction (FR)", widget: "article-intro", required: false }
+
+      - { name: "version_en_sep", widget: "separator", label: "🇬🇧 Version Anglaise (Optionnelle)", collapsed: false, required: false }
+      - { name: "title_en", label: "Titre (EN)", widget: "string", required: false }
+      - { name: "description_en", label: "Introduction (EN)", widget: "article-intro", required: false }
+
+      - { label: "VIDÉOS ET PUBLICATIONS", name: "sep_video_media", widget: "separator", required: false }
+      - label: "Médias à intégrer"
+        name: "video_media"
+        widget: "list"
+        required: false
+        summary: "{{fields.caption}}"
+        hint: "Ajoute une URL YouTube, Instagram, TikTok, Substack, Vimeo ou X/Twitter. Les plateformes reconnues sont intégrées ; les autres liens restent accessibles comme liens externes."
+        fields:
+          - { label: "URL de la vidéo ou publication", name: "url", widget: "string" }
+          - { label: "Légende (FR)", name: "caption", widget: "string", required: false }
+          - { label: "Légende (EN)", name: "caption_en", widget: "string", required: false }
+
+      - { label: "CHIFFRES ET INFORMATIONS À RETENIR", name: "sep_video_facts", widget: "separator", required: false }
+      - label: "Informations importantes"
+        name: "video_facts"
+        widget: "list"
+        required: false
+        summary: "{{fields.title}}"
+        hint: "Ajoute les chiffres ou informations rédigés par l’auteur. Chaque élément apparaît dans la colonne de droite."
+        fields:
+          - { label: "Titre ou chiffre (FR)", name: "title", widget: "string" }
+          - { label: "Explication (FR)", name: "text", widget: "text" }
+          - { label: "Titre ou chiffre (EN)", name: "title_en", widget: "string", required: false }
+          - { label: "Explication (EN)", name: "text_en", widget: "text", required: false }
+
+      - { label: "INFORMATIONS GÉNÉRALES", name: "sep_video_article", widget: "separator", required: false }
+      - { label: "Date de publication", name: "date", widget: "datetime" }
+      - label: "Auteur de l'article"
+        name: "author"
+        widget: "select"
+        required: false
+        options:
+          - { label: "Victor Zhâ", value: "Victor Zhâ" }
+          - { label: "Paul Delachaux", value: "Paul Delachaux" }
+          - { label: "Amaury Renouf", value: "Amaury Renouf" }
+      - label: "Deuxième auteur (optionnel)"
+        name: "author2"
+        widget: "select"
+        required: false
+        options:
+          - { label: "Victor Zhâ", value: "Victor Zhâ" }
+          - { label: "Paul Delachaux", value: "Paul Delachaux" }
+          - { label: "Amaury Renouf", value: "Amaury Renouf" }
+      - { label: "Temps de lecture (minutes)", name: "reading_time", widget: "number", default: 5, value_type: "int" }
+      - { label: "Image de miniature", name: "image", widget: "image", required: false }
+      - { label: "Visible sur le site ?", name: "isVisible", widget: "boolean", default: false, required: false }
+      - label: "Sources consultables"
+        name: "consulted_sources"
+        widget: "list"
+        summary: "{{fields.source_title}}"
+        required: false
+        fields:
+          - { label: "Nom de la source (FR)", name: "source_title", widget: "string" }
+          - { label: "Nom de la source (EN)", name: "source_title_en", widget: "string", required: false }
+          - { label: "Lien URL (Optionnel)", name: "source_url", widget: "string", required: false }
+
+  # ==========================================
+  # 2c. COLLECTION : REVUES MUSICALES
   # ==========================================
   - name: "revues_musicales"
     label: "Revues musicales"

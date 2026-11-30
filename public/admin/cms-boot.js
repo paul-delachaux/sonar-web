@@ -106,7 +106,10 @@
       return !HARDCODED_FILTERS[col && col.name];
     });
 
-    var generated = list.map(makeArticlesCollection);
+    // The dedicated video collection already uses the generated articles_video name.
+    var generated = list
+      .filter(function (domain) { return domain.slug !== 'video'; })
+      .map(makeArticlesCollection);
     var insertAt = 0;
     config.collections.forEach(function (col, index) {
       if (col && (col.name === 'articles' || col.name === 'breves' || col.name === 'revues_musicales')) insertAt = index + 1;

@@ -1,0 +1,403 @@
+---
+import AuthorProfileHover from './AuthorProfileHover.astro';
+import FavoriteStar from './FavoriteStar.astro';
+import ReadLaterClock from './ReadLaterClock.astro';
+import { t } from '../utils/i18n.js';
+import { Tweet } from 'astro-embed';
+
+interface AuthorProfile {
+  name: string;
+  avatarUrl: string;
+  aboutFR: string;
+  aboutEN: string;
+  interestsFR: string;
+  interestsEN: string;
+  partnersFR: string;
+  partnersEN: string;
+  latestArticleFR?: { href: string; titleFR: string; titleEN: string } | null;
+  latestArticleEN?: { href: string; titleFR: string; titleEN: string } | null;
+}
+
+interface VideoMedia {
+  url?: string | null;
+  caption?: string | null;
+  caption_en?: string | null;
+}
+
+interface VideoFact {
+  title?: string | null;
+  title_en?: string | null;
+  text?: string | null;
+  text_en?: string | null;
+}
+
+interface Source {
+  source_title: string;
+  source_title_en?: string | null;
+  source_url?: string | null;
+}
+
+interface Props {
+  slug: string;
+  titleFR: string;
+  titleEN: string;
+  descFR: string;
+  descEN: string;
+  authors: AuthorProfile[];
+  readingTime: number;
+  dateAfficheeFR: string;
+  dateAfficheeEN: string;
+  heureAfficheeFR: string;
+  heureAfficheeEN: string;
+  media: VideoMedia[];
+  facts: VideoFact[];
+  sources: Source[];
+}
+
+const {
+  titleFR,
+  titleEN,
+  descFR,
+  descEN,
+  authors,
+  readingTime,
+  dateAfficheeFR,
+  dateAfficheeEN,
+  heureAfficheeFR,
+  heureAfficheeEN,
+  media,
+  facts,
+  sources,
+} = Astro.props;
+
+function isHost(hostname: string, domain: string) {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+function safeUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function embedFor(value: string) {
+  const url = safeUrl(value);
+  if (!url) return null;
+
+  if (isHost(url.hostname, 'youtube.com') || url.hostname === 'youtu.be' || isHost(url.hostname, 'youtube-nocookie.com')) {
+    const id = url.hostname === 'youtu.be'
+      ? url.pathname.split('/').filter(Boolean)[0]
+      : url.searchParams.get('v') || url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];
+    if (id && /^[\w-]{11}$/.test(id)) {
+      return { provider: 'youtube', label: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${id}` };
+    }
+  }
+
+  if (isHost(url.hostname, 'instagram.com')) {
+    const match = url.pathname.match(/^\/(p|reel|tv)\/([\w-]+)/);
+    if (match) {
+      return {
+        provider: 'instagram',
+        label: 'Instagram',
+        src: `https://www.instagram.com/${match[1]}/${match[2]}/embed/`,
+      };
+    }
+  }
+
+  if (isHost(url.hostname, 'tiktok.com')) {
+    const id = url.pathname.match(/\/video\/(\d+)/)?.[1] || url.pathname.match(/^\/embed\/v2\/(\d+)/)?.[1];
+    if (id) {
+      return {
+        provider: 'tiktok',
+        label: 'TikTok',
+        src: `https://www.tiktok.com/player/v1/${id}?controls=1&description=0&music_info=0`,
+      };
+    }
+  }
+
+  if ((isHost(url.hostname, 'substack.com')) && /^\/p\/[^/]+/.test(url.pathname)) {
+    return {
+      provider: 'substack',
+      label: 'Substack',
+      src: `https://substack.com/embed/post?url=${encodeURIComponent(url.toString())}`,
+    };
+  }
+
+  if ((isHost(url.hostname, 'x.com') || isHost(url.hostname, 'twitter.com')) && /\/status\/\d+/.test(url.pathname)) {
+    return { provider: 'twitter', label: 'X / Twitter', url: url.toString() };
+  }
+
+  if (url.hostname === 'vimeo.com' || isHost(url.hostname, 'vimeo.com')) {
+    const id = url.pathname.match(/^\/(?:video\/)?(\d+)/)?.[1];
+    if (id) {
+      return { provider: 'vimeo', label: 'Vimeo', src: `https://player.vimeo.com/video/${id}` };
+    }
+  }
+
+  return null;
+}
+
+const mediaItems = media.filter((item) => String(item.url || '').trim());
+const factItems = facts.filter((fact) => String(fact.title || fact.title_en || fact.text || fact.text_en || '').trim());
+const hasInstagramMedia = mediaItems.some((item) => embedFor(String(item.url || '').trim())?.provider === 'instagram');
+---
+
+<div class="video-article-wrapper">
+  <FavoriteStar slug={Astro.props.slug} />
+  <ReadLaterClock slug={Astro.props.slug} title={titleFR} titleEn={titleEN} />
+  <article class="video-article">
+    <header class="video-article-header">
+      <p class="video-article-kicker" data-fr="VIDÉO" data-en="VIDEO">VIDÉO</p>
+      <div class="video-article-header-top">
+        <div class="video-article-header-main">
+          <h1 class="video-article-title" data-fr={titleFR} data-en={titleEN}>{titleFR}</h1>
+          <div class="video-article-author-meta">
+            <div class="video-article-avatars">
+              {authors.map((author) => <img src={author.avatarUrl} alt={`Portrait de ${author.name}`} loading="lazy" />)}
+            </div>
+            <div>
+              <p class="video-article-author-name">
+                <span data-i18n="by_author">{t('by_author', 'FR')}</span>{" "}
+                {authors.map((author, index) => (
+                  <>
+                    {index > 0 && <>{" "}<span data-i18n="author_separator">et</span>{" "}</>}
+                    <AuthorProfileHover {...author} />
+                  </>
+                ))}
+              </p>
+              <p class="video-article-date">
+                {readingTime} <span data-i18n="read_time">{t('read_time', 'FR')}</span>
+                {" — "}
+                <span data-i18n="published_on">{t('published_on', 'FR')}</span>{" "}
+                <span data-fr={dateAfficheeFR} data-en={dateAfficheeEN}>{dateAfficheeFR}</span>{" "}
+                <span data-i18n="published_at">{t('published_at', 'FR')}</span>{" "}
+                <span data-fr={heureAfficheeFR} data-en={heureAfficheeEN}>{heureAfficheeFR}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        {descFR && <div class="video-article-intro" data-lang-content="FR">{descFR}</div>}
+        {descEN && <div class="video-article-intro" data-lang-content="EN" hidden>{descEN}</div>}
+      </div>
+    </header>
+
+  <div class:list={['video-article-grid', { 'has-instagram-media': hasInstagramMedia }]}>
+    <main class="video-article-media">
+      {mediaItems.length ? mediaItems.map((item, index) => {
+        const urlText = String(item.url || '').trim();
+        const url = safeUrl(urlText);
+        const embed = embedFor(urlText);
+        const captionFR = String(item.caption || '').trim();
+        const captionEN = String(item.caption_en || captionFR).trim();
+        return (
+          <section class="video-article-media-item" aria-label={`Média ${index + 1}`}>
+            {embed?.provider === 'twitter' ? (
+              <div class="video-article-embed is-twitter">
+                <Tweet id={embed.url} theme="dark" />
+              </div>
+            ) : embed ? (
+              <>
+                <div class:list={['video-article-embed', `is-${embed.provider}`]}>
+                  <iframe
+                    src={embed.src}
+                    title={captionFR || `${embed.label} — ${titleFR}`}
+                    loading="lazy"
+                    scrolling={embed.provider === 'instagram' ? 'no' : undefined}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen
+                  />
+                </div>
+                {embed.provider === 'instagram' && (
+                  <button class="video-article-replay" type="button" data-replay-instagram data-fr="Revoir la vidéo ici" data-en="Replay the video here">
+                    Revoir la vidéo ici
+                  </button>
+                )}
+              </>
+            ) : url ? (
+              <a class="video-article-external" href={url.href} target="_blank" rel="noopener noreferrer">
+                <span class="video-article-external-kicker" data-fr="Publication externe" data-en="External post">Publication externe</span>
+                <span data-fr="Ouvrir la vidéo ou la publication" data-en="Open video or post">Ouvrir la vidéo ou la publication</span>
+              </a>
+            ) : (
+              <p class="video-article-invalid-url" data-i18n="video_invalid_url">Cette URL de média n’est pas valide.</p>
+            )}
+            {captionFR && embed?.provider !== 'instagram' && <p class="video-article-caption" data-lang-content="FR">{captionFR}</p>}
+            {captionEN && embed?.provider !== 'instagram' && <p class="video-article-caption" data-lang-content="EN" hidden>{captionEN}</p>}
+          </section>
+        );
+      }) : (
+        <p class="video-article-empty" data-fr="Aucune vidéo ou publication n’a encore été ajoutée." data-en="No videos or posts have been added yet.">
+          Aucune vidéo ou publication n’a encore été ajoutée.
+        </p>
+      )}
+    </main>
+
+    <aside class="video-article-sidebar" aria-labelledby="video-article-facts-title">
+      <h2 id="video-article-facts-title" data-fr="À retenir" data-en="Key information">À retenir</h2>
+      {factItems.length ? (
+        <ul class="video-article-facts">
+          {factItems.map((fact) => {
+            const titleFactFR = String(fact.title || fact.title_en || '').trim();
+            const titleFactEN = String(fact.title_en || fact.title || '').trim();
+            const textFR = String(fact.text || fact.text_en || '').trim();
+            const textEN = String(fact.text_en || fact.text || '').trim();
+            return (
+              <li class="video-article-fact">
+                {titleFactFR && <h3 data-lang-content="FR">{titleFactFR}</h3>}
+                {titleFactEN && <h3 data-lang-content="EN" hidden>{titleFactEN}</h3>}
+                {textFR && <p data-lang-content="FR">{textFR}</p>}
+                {textEN && <p data-lang-content="EN" hidden>{textEN}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p class="video-article-facts-empty" data-fr="Les informations importantes apparaîtront ici." data-en="Key information will appear here.">
+          Les informations importantes apparaîtront ici.
+        </p>
+      )}
+    </aside>
+  </div>
+
+  {sources.length > 0 && (
+    <footer class="video-article-sources">
+      <h2 data-i18n="transparency_sources">{t('transparency_sources', 'FR')}</h2>
+      <ul>
+        {sources.map((source) => {
+          const labelFR = source.source_title;
+          const labelEN = source.source_title_en || labelFR;
+          return (
+            <li>
+              {source.source_url ? (
+                <a href={source.source_url} target="_blank" rel="noopener noreferrer" data-fr={labelFR} data-en={labelEN}>{labelFR}</a>
+              ) : (
+                <span data-fr={labelFR} data-en={labelEN}>{labelFR}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </footer>
+  )}
+  </article>
+</div>
+
+<script>
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const replayButton = event.target.closest<HTMLButtonElement>('[data-replay-instagram]');
+    if (!replayButton) return;
+
+    const iframe = replayButton
+      .closest('.video-article-media-item')
+      ?.querySelector('.video-article-embed.is-instagram iframe');
+
+    if (iframe instanceof HTMLIFrameElement) {
+      iframe.replaceWith(iframe.cloneNode(true));
+    }
+  });
+</script>
+
+<style>
+  .video-article-wrapper { position: relative; max-width: 1200px; margin: 40px auto; }
+  .video-article {
+    position: relative;
+    box-sizing: border-box;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 46px 40px;
+    border-radius: 8px;
+    background: #02001d;
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, .5);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  }
+
+  .video-article-header {
+    margin-bottom: 36px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid #fff;
+  }
+
+  .video-article-kicker { margin: 0 0 14px; color: #ff9a3c; font-size: 1.05rem; font-weight: 800; letter-spacing: .08em; text-align: left; }
+  .video-article-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; text-align: left; }
+  .video-article-header-main { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: flex-start; gap: 20px; text-align: left; }
+  .video-article-title { margin: 0; color: #fff; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.15; }
+  .video-article-intro { width: min(420px, 42%); flex-shrink: 0; margin: 0; color: #e5e7eb; font-size: 1.08rem; line-height: 1.55; text-align: left; white-space: pre-wrap; }
+  .video-article-author-meta { display: flex; align-items: center; gap: 14px; text-align: left; }
+  .video-article-avatars { display: flex; flex: 0 0 auto; }
+  .video-article-avatars img { width: 44px; height: 44px; border-radius: 50%; background: #374151; object-fit: cover; }
+  .video-article-avatars img + img { margin-left: -10px; border: 2px solid #02001d; }
+  .video-article-author-name,.video-article-date { margin: 0; font-size: .88rem; line-height: 1.5; text-align: left; }
+  .video-article-author-name { font-weight: 700; }
+  .video-article-date { color: #bdbbc9; font-style: italic; }
+  .video-article-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 360px); align-items: start; gap: 20px; }
+  .video-article-grid.has-instagram-media {
+    grid-template-columns: minmax(0, min(540px, calc((100vh - 170px) * 0.8))) minmax(320px, 360px);
+    justify-content: center;
+  }
+  .video-article-media { display: flex; min-width: 0; flex-direction: column; gap: 26px; }
+  .video-article-media-item { min-width: 0; margin: 0; }
+  .video-article-embed { width: 100%; overflow: hidden; border: 1px solid #292744; border-radius: 10px; background: #080725; }
+  .video-article-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .video-article-embed.is-youtube,.video-article-embed.is-vimeo { aspect-ratio: 16 / 9; }
+  .video-article-embed.is-twitter { width: min(100%, 550px); margin: 0 auto; overflow: visible; border: 0; background: transparent; }
+  .video-article-embed.is-twitter :global(.twitter-tweet) { margin: 0 auto !important; }
+  .video-article-embed.is-instagram {
+    width: min(100%, 540px, calc((100vh - 170px) * 0.8));
+    position: relative;
+    aspect-ratio: 4 / 5;
+    margin: 0 auto;
+  }
+  .video-article-embed.is-instagram iframe { position: absolute; top: -16.5%; left: 0; height: 160%; }
+  .video-article-replay { display: block; margin: 10px auto 0; padding: 8px 12px; border: 1px solid #5b5875; border-radius: 6px; background: #10102d; color: #f3f2f7; font: inherit; font-size: .86rem; cursor: pointer; }
+  .video-article-replay:hover { border-color: #ff9a3c; color: #ffb36b; }
+  .video-article-replay:focus-visible { outline: 2px solid #ff9a3c; outline-offset: 3px; }
+  @supports (height: 100svh) {
+    .video-article-embed.is-instagram { width: min(100%, 540px, calc((100svh - 170px) * 0.8)); }
+    .video-article-grid.has-instagram-media { grid-template-columns: minmax(0, min(540px, calc((100svh - 170px) * 0.8))) minmax(320px, 360px); }
+  }
+  .video-article-embed.is-tiktok { width: min(100%, 380px); aspect-ratio: 9 / 16; margin: 0 auto; }
+  .video-article-embed.is-substack { min-height: 480px; }
+  .video-article-caption { margin: 9px 2px 0; color: #aaa9b7; font-size: .86rem; line-height: 1.5; }
+  .video-article-external { display: flex; min-height: 150px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 24px; border: 1px solid #292744; border-radius: 10px; background: #080725; color: #fff; text-decoration: none; }
+  .video-article-external:hover { border-color: #ff7900; }
+  .video-article-external-kicker { color: #ff9a3c; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .video-article-invalid-url,.video-article-empty { margin: 0; padding: 20px; border: 1px solid #292744; border-radius: 10px; color: #bdbbc9; }
+  .video-article-sidebar { position: sticky; top: 24px; padding: 20px; border: 1px solid #302d4c; border-top: 3px solid #ff7900; border-radius: 10px; background: linear-gradient(160deg, #10102d, #080725 74%); }
+  .video-article-sidebar > h2 { margin: 0 0 18px; color: #ff9a3c; font-size: .9rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .video-article-facts { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .video-article-fact { padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .video-article-fact:last-child { padding-bottom: 0; border-bottom: 0; }
+  .video-article-fact h3 { margin: 0 0 6px; color: #fff; font-size: 1rem; line-height: 1.35; }
+  .video-article-fact p,.video-article-facts-empty { margin: 0; color: #d7d6e2; font-size: .9rem; line-height: 1.55; white-space: pre-line; }
+  .video-article-sources { margin-top: 38px; padding: 20px 24px; border: 1px solid #27253f; border-top: 3px solid #ea580c; border-radius: 10px; background: linear-gradient(135deg, #090824, #02001d 72%); }
+  .video-article-sources h2 { margin: 0 0 12px; font-size: .9rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .video-article-sources ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+  .video-article-sources li { position: relative; padding-left: 14px; color: #d7d6e2; font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .video-article-sources li::before { position: absolute; left: 0; color: #ea580c; content: '▪'; }
+  .video-article-sources a { color: #f28a36; text-decoration: none; }
+  .video-article-sources a:hover { text-decoration: underline; }
+
+  @media (max-width: 968px) {
+    .video-article { margin: 0 12px; padding: 30px 24px; }
+    .video-article-header-top { flex-direction: column; gap: 16px; }
+    .video-article-intro { width: 100%; }
+    .video-article-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .video-article-grid.has-instagram-media { grid-template-columns: minmax(0, 1fr); }
+    .video-article-sidebar { position: static; }
+  }
+
+  @media (max-width: 600px) {
+    .video-article-wrapper { margin: 0; }
+    .video-article { margin: 0; padding: 26px 16px; border-radius: 0; }
+    .video-article-title { font-size: 1.65rem; }
+    .video-article-sidebar { padding: 16px; }
+    .video-article-author-meta { align-items: flex-start; }
+  }
+</style>
