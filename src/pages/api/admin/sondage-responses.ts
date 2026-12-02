@@ -102,6 +102,8 @@ export const GET: APIRoute = async ({ request, url }) => {
     updated_at: string;
   };
   const tallies = new Map<string, Map<string, number>>();
+  const rankSums = new Map<string, Map<string, number>>();
+  const rankCounts = new Map<string, Map<string, number>>();
   const responseCounts = new Map<string, number>();
   const responses: StoredResponse[] = [];
   const pollBySlug = new Map(polls.map((item) => [item.id, item] as const));
@@ -139,11 +141,24 @@ export const GET: APIRoute = async ({ request, url }) => {
       const orderedIds = Array.isArray(response.option_ids) && response.option_ids.length
         ? response.option_ids
         : [response.option_id];
-      const selectedIds = sondageResultOptionIds(pollBySlug.get(response.poll_slug)?.data.layout, orderedIds);
+      const currentPoll = pollBySlug.get(response.poll_slug);
+      const selectedIds = sondageResultOptionIds(currentPoll?.data.layout, orderedIds);
       selectedIds.forEach((optionId) => {
         options.set(optionId, (options.get(optionId) || 0) + 1);
       });
       tallies.set(response.poll_slug, options);
+      if (currentPoll?.data.layout === 'ranking') {
+        const validOptionIds = new Set(sondageOptions(currentPoll).map((option) => option.id));
+        const pollRankSums = rankSums.get(response.poll_slug) || new Map<string, number>();
+        const pollRankCounts = rankCounts.get(response.poll_slug) || new Map<string, number>();
+        orderedIds.forEach((optionId, index) => {
+          if (!validOptionIds.has(optionId)) return;
+          pollRankSums.set(optionId, (pollRankSums.get(optionId) || 0) + index + 1);
+          pollRankCounts.set(optionId, (pollRankCounts.get(optionId) || 0) + 1);
+        });
+        rankSums.set(response.poll_slug, pollRankSums);
+        rankCounts.set(response.poll_slug, pollRankCounts);
+      }
       responseCounts.set(response.poll_slug, (responseCounts.get(response.poll_slug) || 0) + 1);
     });
     if (slug) {
@@ -156,14 +171,25 @@ export const GET: APIRoute = async ({ request, url }) => {
     return json({
       polls: polls.map((item) => {
         const tally = tallies.get(item.id) || new Map<string, number>();
+        const pollRankSums = rankSums.get(item.id) || new Map<string, number>();
+        const pollRankCounts = rankCounts.get(item.id) || new Map<string, number>();
         const total = responseCounts.get(item.id) || 0;
         const options = sondageOptions(item).map((option) => {
           const count = tally.get(option.id) || 0;
+          const rankCount = pollRankCounts.get(option.id) || 0;
           return {
             id: option.id,
             label: option.label,
             count,
             percentage: total ? Math.round((count / total) * 1000) / 10 : 0,
+            ...(item.data.layout === 'ranking'
+              ? {
+                  averageRank: rankCount
+                    ? Math.round(((pollRankSums.get(option.id) || 0) / rankCount) * 100) / 100
+                    : null,
+                  firstPlaceCount: count,
+                }
+              : {}),
           };
         });
         return {
@@ -185,14 +211,25 @@ export const GET: APIRoute = async ({ request, url }) => {
 
   const selectedPoll = poll!;
   const tally = tallies.get(selectedPoll.id) || new Map<string, number>();
+  const pollRankSums = rankSums.get(selectedPoll.id) || new Map<string, number>();
+  const pollRankCounts = rankCounts.get(selectedPoll.id) || new Map<string, number>();
   const total = responseCounts.get(selectedPoll.id) || 0;
   const options = sondageOptions(selectedPoll).map((option) => {
     const count = tally.get(option.id) || 0;
+    const rankCount = pollRankCounts.get(option.id) || 0;
     return {
       id: option.id,
       label: option.label,
       count,
       percentage: total ? Math.round((count / total) * 1000) / 10 : 0,
+      ...(selectedPoll.data.layout === 'ranking'
+        ? {
+            averageRank: rankCount
+              ? Math.round(((pollRankSums.get(option.id) || 0) / rankCount) * 100) / 100
+              : null,
+            firstPlaceCount: count,
+          }
+        : {}),
     };
   });
   return json({
