@@ -53,7 +53,7 @@ consulted_sources:
     source_title_en: Second source for fun
 image_caption_en: This is a completely uninteresting image.
 author: Paul Delachaux
-isVisible: true
+isVisible: false
 image_position: 2
 date: 2026-08-11T19:13:00.000+02:00
 author_about_en: That guy is incredibly handsome, on top of being super smart.
