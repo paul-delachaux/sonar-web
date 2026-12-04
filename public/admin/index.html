@@ -903,6 +903,7 @@
   <script src="/admin/cms-logs.js?v=20261014m"></script>
   <script src="/admin/admin-announcements.js?v=20261030a"></script>
   <script src="/admin/admin-feedback.js?v=20261125f"></script>
+  <script src="/admin/site-contact-requests.js?v=20261204c"></script>
   <script src="/admin/sondage-responses-admin.js?v=20261201a"></script>
   <script src="/admin/cms-media.js?v=20261124e"></script>
   <script src="/admin/cms-deploy.js?v=20261014f"></script>
@@ -4703,7 +4704,8 @@
         'cms-announcements-nav',
         'cms-author-profile-group',
         'cms-author-profile-nav',
-        'cms-feedback-nav'
+        'cms-feedback-nav',
+        'cms-site-contact-requests-nav'
       ];
 
       function isToolNavNode(node) {
@@ -5068,6 +5070,9 @@
         }
         if (window.SonarAdminFeedback && window.SonarAdminFeedback.addNav) {
           window.SonarAdminFeedback.addNav(toolsColumn);
+        }
+        if (window.SonarAdminContactRequests && window.SonarAdminContactRequests.addNav) {
+          window.SonarAdminContactRequests.addNav(toolsColumn);
         }
         if (window.SonarAuthorProfiles && window.SonarAuthorProfiles.addNav) {
           window.SonarAuthorProfiles.addNav(toolsColumn);

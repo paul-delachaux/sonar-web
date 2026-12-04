@@ -1750,6 +1750,7 @@ const articleTitlesJson = JSON.stringify(
                             <span>contact@lesonar.media</span>
                         </a>
                     </div>
+                    <a href="/contact" class="contact-link" data-i18n="footer_contact_form">Écrire à la rédaction</a>
                     <p>Maison de la presse — Paris, France</p>
                     <div class="instagram-wrapper">
                         <a href="https://www.instagram.com/l.echo.du.sonar/" target="_blank" rel="noopener noreferrer" class="instagram-link" aria-label="Suivez SONAR sur Instagram">
@@ -2133,6 +2134,12 @@ const articleTitlesJson = JSON.stringify(
                     const key = el.getAttribute('data-i18n');
                     if (dictionary[langKey] && dictionary[langKey][key]) {
                         el.textContent = dictionary[langKey][key];
+                    }
+                });
+                document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                    const key = el.getAttribute('data-i18n-placeholder');
+                    if (dictionary[langKey] && dictionary[langKey][key]) {
+                        el.setAttribute('placeholder', dictionary[langKey][key]);
                     }
                 });
 

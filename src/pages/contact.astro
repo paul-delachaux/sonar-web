@@ -1,0 +1,316 @@
+---
+import MainLayout from '../layouts/Layout.astro';
+---
+
+<MainLayout
+  title="Contact"
+  description="Contactez la rédaction du Sonar pour une remarque sur le site, un article, un problème technique ou une candidature."
+>
+  <section class="contact-page" aria-labelledby="contact-title">
+    <header class="contact-heading">
+      <p class="contact-kicker">LE SONAR</p>
+      <h1 id="contact-title" data-i18n="contact_title">Contacter la rédaction</h1>
+      <p data-i18n="contact_intro">Choisissez le sujet de votre demande et décrivez-nous votre besoin.</p>
+    </header>
+
+    <form id="site-contact-form" class="contact-form">
+      <div class="contact-field">
+        <label for="contact-category" data-i18n="contact_category_label">Sujet de votre demande</label>
+        <select id="contact-category" name="category" required>
+          <option value="" selected disabled data-i18n="contact_category_choose">Choisir un sujet</option>
+          <option value="site" data-i18n="contact_category_site">Remarque sur le site</option>
+          <option value="article" data-i18n="contact_category_article">Remarque sur un article</option>
+          <option value="technical" data-i18n="contact_category_technical">Problème technique</option>
+          <option value="application" data-i18n="contact_category_application">Candidature à la rédaction</option>
+        </select>
+        <p id="contact-guidance-site" class="contact-guidance" data-i18n="contact_site_guidance" hidden>Un retour sur l’affichage, la navigation ou une fonctionnalité du site.</p>
+        <p id="contact-guidance-article" class="contact-guidance" data-i18n="contact_article_guidance" hidden>Indiquez l’article concerné et votre remarque. Votre message restera privé.</p>
+        <p id="contact-guidance-technical" class="contact-guidance" data-i18n="contact_technical_guidance" hidden>Décrivez le problème rencontré. Un compte n’est pas nécessaire pour ce sujet.</p>
+        <p id="contact-guidance-application" class="contact-guidance" data-i18n="contact_application_guidance" hidden>Présentez vos motivations et vos expériences. Vous pouvez ajouter un lien ou joindre un document.</p>
+        <p id="contact-auth-note" class="contact-login-note" hidden>
+          <span data-i18n="contact_account_required">La connexion est nécessaire pour les remarques sur le site, les articles et les candidatures.</span>
+          <a href="/connexion?redirect=%2Fcontact" data-i18n="contact_login">Se connecter</a>
+        </p>
+      </div>
+
+      <div class="contact-field">
+        <label for="contact-name" data-i18n="contact_name">Nom</label>
+        <input id="contact-name" name="contact_name" type="text" maxlength="120" autocomplete="name" required data-i18n-placeholder="contact_name_placeholder" placeholder="Votre nom" />
+      </div>
+      <div class="contact-field">
+        <label for="contact-email" data-i18n="contact_email">Adresse e-mail</label>
+        <input id="contact-email" name="contact_email" type="email" maxlength="254" autocomplete="email" required data-i18n-placeholder="contact_email_placeholder" placeholder="vous@exemple.fr" />
+      </div>
+      <div class="contact-field">
+        <label for="contact-phone" data-i18n="contact_phone">Téléphone (facultatif)</label>
+        <input id="contact-phone" name="contact_phone" type="tel" maxlength="40" autocomplete="tel" data-i18n-placeholder="contact_phone_placeholder" placeholder="06 00 00 00 00" />
+      </div>
+
+      <div class="contact-field" id="contact-article-field" hidden>
+        <label for="contact-article-reference" data-i18n="contact_article_reference">Titre ou lien de l’article</label>
+        <input id="contact-article-reference" name="article_reference" type="text" maxlength="500" data-i18n-placeholder="contact_article_placeholder" placeholder="Titre ou URL de l’article" />
+      </div>
+      <div class="contact-field" id="contact-portfolio-field" hidden>
+        <label for="contact-portfolio-url" data-i18n="contact_portfolio_url">Lien vers vos écrits (facultatif)</label>
+        <input id="contact-portfolio-url" name="portfolio_url" type="url" maxlength="2000" data-i18n-placeholder="contact_portfolio_placeholder" placeholder="https://…" />
+      </div>
+
+      <div class="contact-field">
+        <label for="contact-subject" data-i18n="contact_subject">Objet</label>
+        <input id="contact-subject" name="subject" type="text" maxlength="180" required data-i18n-placeholder="contact_subject_placeholder" placeholder="Résumez votre demande" />
+      </div>
+      <div class="contact-field">
+        <label for="contact-body" data-i18n="contact_message">Votre message</label>
+        <textarea id="contact-body" name="body" rows="7" maxlength="8000" required data-i18n-placeholder="contact_message_placeholder" placeholder="Décrivez votre demande. Pour une candidature, indiquez vos motivations et expériences."></textarea>
+      </div>
+
+      <div class="contact-field">
+        <label for="contact-images" data-i18n="contact_images">Images (facultatif)</label>
+        <input id="contact-images" name="images" type="file" accept="image/png,image/jpeg,image/webp" multiple />
+      </div>
+      <div class="contact-field">
+        <label for="contact-document" data-i18n="contact_document">Document (facultatif)</label>
+        <input id="contact-document" name="document" type="file" accept=".pdf,.docx,.odt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text" />
+      </div>
+      <p id="contact-file-help" class="contact-file-help" data-i18n="contact_attachment_help">Jusqu’à 3 images de 4 Mo chacune et 1 document PDF, DOCX ou ODT de 10 Mo maximum.</p>
+      <p id="contact-files-summary" class="contact-files-summary" aria-live="polite"></p>
+
+      <label class="contact-consent">
+        <input type="checkbox" name="consent" required />
+        <span data-i18n="contact_consent">J’accepte l’utilisation de mes coordonnées et de mon message pour traiter cette demande.</span>
+      </label>
+      <p class="contact-privacy" data-i18n="contact_privacy_notice">Les pièces jointes et coordonnées sont privées et accessibles à la rédaction. Les demandes traitées sont supprimées 30 jours après l’envoi de notre réponse.</p>
+
+      <div class="contact-honeypot" aria-hidden="true">
+        <label for="contact-website">Website</label>
+        <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+      <button id="contact-submit" class="contact-submit" type="submit" data-i18n="contact_submit">Envoyer la demande</button>
+      <p id="contact-status" class="contact-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</MainLayout>
+
+<style>
+  .contact-page { width: min(760px, 100%); margin: 0 auto; padding: 26px 0 64px; color: #f5f5f8; }
+  .contact-heading { margin-bottom: 28px; }
+  .contact-kicker { margin: 0 0 8px; color: #ff8826; font-size: .75rem; font-weight: 800; letter-spacing: .14em; }
+  .contact-heading h1 { margin: 0; color: #fff; font-size: clamp(1.8rem, 5vw, 2.5rem); }
+  .contact-heading > p:last-child { margin: 12px 0 0; color: #c4c5d0; line-height: 1.6; }
+  .contact-form { display: grid; gap: 18px; padding: clamp(18px, 4vw, 32px); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(3, 5, 28, .82); }
+  .contact-field { display: grid; gap: 8px; }
+  .contact-field[hidden] { display: none; }
+  .contact-field label { color: #f2f2f6; font-size: .94rem; font-weight: 700; }
+  .contact-field input, .contact-field select, .contact-field textarea { box-sizing: border-box; width: 100%; border: 1px solid #495064; border-radius: 7px; padding: 11px 12px; background: #10152a; color: #fff; font: inherit; }
+  .contact-field input[type="file"] { padding: 9px; }
+  .contact-field input::placeholder, .contact-field textarea::placeholder { color: #9da2b2; }
+  .contact-field input:focus, .contact-field select:focus, .contact-field textarea:focus { outline: 2px solid #ff8826; outline-offset: 2px; }
+  .contact-field textarea { min-height: 150px; resize: vertical; }
+  .contact-guidance, .contact-login-note, .contact-file-help, .contact-privacy { margin: 0; color: #bfc2ce; font-size: .88rem; line-height: 1.55; }
+  .contact-login-note { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; border-left: 3px solid #ff8826; background: rgba(255,136,38,.08); }
+  .contact-login-note[hidden] { display: none; }
+  .contact-login-note a { color: #ff9a4a; font-weight: 700; }
+  .contact-files-summary { margin: -10px 0 0; color: #bfc2ce; font-size: .84rem; }
+  .contact-consent { display: flex; align-items: flex-start; gap: 10px; color: #e4e4eb; font-size: .88rem; line-height: 1.5; }
+  .contact-consent input { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: #ff7900; }
+  .contact-submit { justify-self: start; border: 0; border-radius: 7px; padding: 12px 20px; background: #ff7900; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+  .contact-submit:hover { background: #ff8c26; }
+  .contact-submit:disabled { opacity: .6; cursor: wait; }
+  .contact-status { min-height: 1.4em; margin: -8px 0 0; color: #b6f2c0; font-size: .92rem; }
+  .contact-status.is-error { color: #ffb5b5; }
+  .contact-honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+</style>
+
+<script>
+  import { dictionary } from '../data/dictionary.js';
+  import { getBrowserSupabase, getCurrentAccount } from '../utils/supabase-browser';
+
+  const form = document.querySelector<HTMLFormElement>('#site-contact-form');
+  const category = document.querySelector<HTMLSelectElement>('#contact-category');
+  const submitButton = document.querySelector<HTMLButtonElement>('#contact-submit');
+  const statusNode = document.querySelector<HTMLParagraphElement>('#contact-status');
+  const imageInput = document.querySelector<HTMLInputElement>('#contact-images');
+  const documentInput = document.querySelector<HTMLInputElement>('#contact-document');
+  const fileSummary = document.querySelector<HTMLParagraphElement>('#contact-files-summary');
+  const loginNote = document.querySelector<HTMLElement>('#contact-auth-note');
+  const articleField = document.querySelector<HTMLElement>('#contact-article-field');
+  const portfolioField = document.querySelector<HTMLElement>('#contact-portfolio-field');
+  let hasAccount = false;
+
+  function currentLanguage() {
+    return localStorage.getItem('site_lang')?.toUpperCase() === 'EN' ? 'EN' : 'FR';
+  }
+
+  function text(key: keyof typeof dictionary.FR) {
+    return dictionary[currentLanguage()][key] || dictionary.FR[key];
+  }
+
+  function setStatus(message: string, isError = false) {
+    if (!statusNode) return;
+    statusNode.textContent = message;
+    statusNode.classList.toggle('is-error', isError);
+  }
+
+  function selectedFiles() {
+    return [
+      ...Array.from(imageInput?.files || []),
+      ...(documentInput?.files?.length ? [documentInput.files[0]] : []),
+    ];
+  }
+
+  function updateFileSummary() {
+    if (!fileSummary) return;
+    const count = selectedFiles().length;
+    fileSummary.textContent = count ? `${count} ${text('contact_files_count')}` : '';
+  }
+
+  function updateCategory() {
+    const selected = category?.value || '';
+    document.querySelectorAll<HTMLElement>('[id^="contact-guidance-"]').forEach((node) => {
+      node.hidden = node.id !== `contact-guidance-${selected}`;
+    });
+    if (articleField) {
+      articleField.hidden = selected !== 'article';
+      const articleInput = articleField.querySelector<HTMLInputElement>('input');
+      if (articleInput) articleInput.required = selected === 'article';
+    }
+    if (portfolioField) portfolioField.hidden = selected !== 'application';
+    if (loginNote) loginNote.hidden = hasAccount || selected === 'technical' || !selected;
+    if (submitButton) submitButton.disabled = !hasAccount && selected !== 'technical';
+  }
+
+  function headers(token: string, contentType = true) {
+    const result: Record<string, string> = {};
+    if (contentType) result['Content-Type'] = 'application/json';
+    if (token) result.Authorization = `Bearer ${token}`;
+    return result;
+  }
+
+  async function requestJson(url: string, payload: unknown, token: string) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: headers(token),
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || text('contact_generic_error'));
+    return result;
+  }
+
+  async function initializeContact() {
+    try {
+      const supabase = getBrowserSupabase();
+      const { data: { session } } = await supabase.auth.getSession();
+      hasAccount = Boolean(session?.access_token);
+      if (hasAccount) {
+        const account = await getCurrentAccount();
+        if (account) {
+          const nameInput = document.querySelector<HTMLInputElement>('#contact-name');
+          const emailInput = document.querySelector<HTMLInputElement>('#contact-email');
+          const phoneInput = document.querySelector<HTMLInputElement>('#contact-phone');
+          if (nameInput) nameInput.value = [account.first_name, account.last_name].filter(Boolean).join(' ') || account.username;
+          if (emailInput) emailInput.value = account.email;
+          if (phoneInput) phoneInput.value = account.phone || '';
+        }
+      } else if (category) {
+        category.value = 'technical';
+      }
+    } catch (error) {
+      console.error('[contact] Could not load the account profile:', error);
+    }
+    updateCategory();
+  }
+
+  async function submitContact(event: SubmitEvent) {
+    event.preventDefault();
+    if (!form || !category || !submitButton) return;
+    if (!form.reportValidity()) return;
+
+    const formData = new FormData(form);
+    const requestCategory = String(formData.get('category') || '');
+    if (!hasAccount && requestCategory !== 'technical') {
+      setStatus(text('contact_no_account_error'), true);
+      return;
+    }
+    if (formData.get('website')) {
+      setStatus(text('contact_generic_error'), true);
+      return;
+    }
+
+    const files = selectedFiles();
+    if ((imageInput?.files?.length || 0) > 3) {
+      setStatus(text('contact_generic_error'), true);
+      return;
+    }
+    const descriptors = files.map((file) => ({ name: file.name, type: file.type, size: file.size }));
+    submitButton.disabled = true;
+    setStatus(text('contact_sending'));
+
+    try {
+      const supabase = getBrowserSupabase();
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token || '';
+      let uploadDay = '';
+      let draftId = '';
+      let uploads: Array<{ path: string; token: string }> = [];
+
+      if (files.length) {
+        const prepared = await requestJson('/api/contact-requests/uploads', {
+          category: requestCategory,
+          files: descriptors,
+        }, token);
+        uploadDay = prepared.day;
+        draftId = prepared.draftId;
+        uploads = prepared.uploads;
+        if (!Array.isArray(uploads) || uploads.length !== files.length) {
+          throw new Error(text('contact_generic_error'));
+        }
+
+        for (let index = 0; index < files.length; index += 1) {
+          const { error } = await supabase.storage
+            .from('site-contact-requests')
+            .uploadToSignedUrl(uploads[index].path, uploads[index].token, files[index], {
+              contentType: files[index].type,
+            });
+          if (error) throw new Error(error.message);
+        }
+      }
+
+      await requestJson('/api/contact-requests', {
+        category: requestCategory,
+        subject: String(formData.get('subject') || ''),
+        body: String(formData.get('body') || ''),
+        contact_name: String(formData.get('contact_name') || ''),
+        contact_email: String(formData.get('contact_email') || ''),
+        contact_phone: String(formData.get('contact_phone') || ''),
+        article_reference: String(formData.get('article_reference') || ''),
+        portfolio_url: String(formData.get('portfolio_url') || ''),
+        consent: formData.get('consent') === 'on',
+        website: String(formData.get('website') || ''),
+        draft_id: draftId,
+        upload_day: uploadDay,
+        files: files.map((file, index) => ({
+          ...descriptors[index],
+          path: uploads[index]?.path || '',
+        })),
+      }, token);
+
+      form.reset();
+      if (hasAccount) await initializeContact();
+      updateFileSummary();
+      setStatus(text('contact_success'));
+    } catch (error) {
+      console.error('[contact] Could not submit the request:', error);
+      setStatus(error instanceof Error ? error.message : text('contact_generic_error'), true);
+    } finally {
+      if (submitButton) submitButton.disabled = !hasAccount && category.value !== 'technical';
+    }
+  }
+
+  category?.addEventListener('change', updateCategory);
+  imageInput?.addEventListener('change', updateFileSummary);
+  documentInput?.addEventListener('change', updateFileSummary);
+  form?.addEventListener('submit', submitContact);
+  void initializeContact();
+</script>
