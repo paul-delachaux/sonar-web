@@ -1,6 +1,19 @@
 ---
 // 1. On récupère "isHome" en plus de "title" (par défaut false s'il n'est pas fourni)
-const { title, isHome = false } = Astro.props;
+const { title, isHome = false, description = '', image = '' } = Astro.props;
+const siteOrigin = Astro.site?.origin || 'https://le-sonar.vercel.app';
+const canonicalUrl = new URL(Astro.url.pathname, `${siteOrigin}/`).href;
+const pageTitle = isHome ? 'Le Sonar | Actualité, analyses et débats' : `Sonar | ${title}`;
+const defaultDescription = isHome
+    ? 'Le Sonar, média indépendant : actualité, analyses, reportages et débats éclairés par la transparence, la rigueur et le dialogue.'
+    : 'Le Sonar est un média indépendant qui traite l’actualité avec rigueur, transparence et pluralité. Retrouvez nos articles, analyses, enquêtes et débats.';
+const pageDescription = typeof description === 'string' && description.trim()
+    ? description.trim()
+    : defaultDescription;
+const imagePath = typeof image === 'string' && image && !image.startsWith('data:')
+    ? image
+    : '/favicon_dark.png';
+const socialImage = new URL(imagePath, `${siteOrigin}/`).href;
 import logoSonar from '../components/LogoSonarVdef.png';
 import logoEye from '../components/LogoSonar3.png';
 import backgroundImage from '../assets/background.jpg';
@@ -45,50 +58,27 @@ const articleTitlesJson = JSON.stringify(
 
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <!-- sizes=48x48 : empêche Chrome de préférer l'ICO au PNG adaptatif -->
-        <link rel="icon" type="image/png" href="/favicon.png" media="(prefers-color-scheme: light)" />
-        <link rel="icon" type="image/png" href="/favicon_dark.png" media="(prefers-color-scheme: dark)" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta name="description" content={pageDescription} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Le Sonar" />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:image" content={socialImage} />
+        <meta property="og:image:alt" content="Le Sonar" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={pageDescription} />
+        <meta name="twitter:image" content={socialImage} />
         <!-- "Baskerville Pro" (Adobe/Linotype) n'est pas disponible pour le web sans licence.
              Libre Baskerville (Google Fonts) est l'équivalent libre le plus proche visuellement,
              utilisé uniquement pour le titre "L'Echo du Sonar" du header de l'accueil. -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet" />
-        <script is:inline>
-            (function () {
-                var DARK = '/favicon.png';
-                var LIGHT = '/favicon_dark.png';
-
-                function isDarkMode() {
-                    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-
-                function applyFavicon() {
-                    var href = (isDarkMode() ? DARK : LIGHT) + '?theme=' + (isDarkMode() ? 'dark' : 'light');
-
-                    // Retirer tous les favicons PNG/SVG dynamiques (garder l'ICO legacy en secours)
-                    document.querySelectorAll('link[rel="icon"]').forEach(function (el) {
-                        var h = el.getAttribute('href') || '';
-                        if (h.indexOf('favicon-legacy') !== -1) return;
-                        el.parentNode.removeChild(el);
-                    });
-
-                    var link = document.createElement('link');
-                    link.rel = 'icon';
-                    link.type = 'image/png';
-                    link.sizes = '32x32';
-                    link.href = href;
-                    document.head.appendChild(link);
-                }
-
-                applyFavicon();
-
-                var mql = window.matchMedia('(prefers-color-scheme: dark)');
-                if (mql.addEventListener) mql.addEventListener('change', applyFavicon);
-                else if (mql.addListener) mql.addListener(applyFavicon);
-            })();
-        </script>
-        <title>Sonar | {title}</title>
+        <title>{pageTitle}</title>
         <style is:global>
             html {
                 /* Vos variables d'offset */

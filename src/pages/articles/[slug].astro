@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import MainLayout from '../../layouts/Layout.astro';
 import { Tweet } from 'astro-embed';
-import { categoryLabel, t } from '../../utils/i18n.js';
+import { articleDescriptionText, categoryLabel, t } from '../../utils/i18n.js';
 import CommentsSection from '../../components/CommentsSection.astro';
 import DefinitionTooltips from '../../components/DefinitionTooltips.astro';
 import FavoriteStar from '../../components/FavoriteStar.astro';
@@ -315,7 +315,11 @@ const introCaptionFR = introFR.caption;
 const introCaptionEN = introEN.caption;
 ---
 
-<MainLayout title={article.data.title}>
+<MainLayout
+  title={article.data.title}
+  description={articleDescriptionText(article.data.description)}
+  image={article.data.image || article.data.article_image || ''}
+>
   {isRevue ? (
     <RevueMusicaleLayout
       slug={article.id}
