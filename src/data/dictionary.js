@@ -56,7 +56,7 @@ export const dictionary = {
 
     // Footer
     footer_description: "Erigé sur les exigences de transparence, de liberté, de méthode et de rigueur, Le Sonar s'assigne pour vocation première d'éclairer l'actualité avec une véritable vigilance factuelle. Au coeur de notre démarche réside une ambition fondamentale : tisser un pacte de confiance pérenne entre notre rédaction (composée de journalistes, étudiants, experts, collaborateurs...) et la nouvelle génération de lecteurs à laquelle nous nous adressons.",
-    footer_description_2: "Pour donner corps à cet engagement, nous déployons une information plurielle et transparente, incarnée par la diversité de nos formats (brèves, articles, reportages, carrousels...). Convaincus qu'un journalisme de qualité se nourrit du dialogue, nous façonnons notre espace S'onde comme un lieu d'échange et de raisonnance active collective. C'est en prêtant une oreille attentive aux attentes, aux doutes et aux nuances de notre audience que nous entendons mieux appréhender la complexité du débat public.",
+    footer_description_2: "Pour donner corps à cet engagement, nous déployons une information plurielle et transparente, incarnée par la diversité de nos formats (brèves, articles, reportages, carrousels...). Convaincus qu'un journalisme de qualité se nourrit du dialogue, nous façonnons notre espace 'La Sonde' comme un lieu d'échange et de raisonnance active collective. C'est en prêtant une oreille attentive aux attentes, aux doutes et aux nuances de notre audience que nous entendons mieux appréhender la complexité du débat public.",
     footer_nav_title: "Navigation",
     footer_legal_title: "Informations légales Sonar",
     footer_deontologie: "Méthodologie et Déontologie",
@@ -269,7 +269,7 @@ export const dictionary = {
 
     // Footer
     footer_description: "Built on the demands of transparency, freedom, method and rigor, Le Sonar's primary vocation is to shed light on current events with genuine factual vigilance. At the heart of our approach lies a fundamental ambition: to forge a lasting bond of trust between our newsroom (made up of journalists, students, experts, contributors...) and the new generation of readers we address.",
-    footer_description_2: "To give substance to this commitment, we deliver plural, transparent information embodied in the diversity of our formats (briefs, articles, reports, carousels...). Convinced that quality journalism thrives on dialogue, we shape our S'onde space as a place for exchange and collective active resonance. By listening closely to the expectations, doubts and nuances of our audience, we aim to better grasp the complexity of public debate.",
+    footer_description_2: "To give substance to this commitment, we deliver plural, transparent information embodied in the diversity of our formats (briefs, articles, reports, carousels...). Convinced that quality journalism thrives on dialogue, we shape our 'La Sonde' space as a place for exchange and collective active resonance. By listening closely to the expectations, doubts and nuances of our audience, we aim to better grasp the complexity of public debate.",
     footer_nav_title: "Navigation",
     footer_legal_title: "Sonar Legal Information",
     footer_deontologie: "Methodology and Ethics",
